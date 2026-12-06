@@ -126,8 +126,8 @@ jobs:
                           raw_im.paste(strip, (16 if (gy // 95) % 2 == 0 else -16, gy))
                   elif key_tag in ("plus", "nya"):
                       c_bg, c_fg = pal
-                      lo, hi = gray_im.getextrema()
-                      hard_gray = gray_im.point(lambda p, thr=lo + 5: 255 if p > thr else 0)
+                      bg_lum = gray_im.getpixel((4, 4))
+                      hard_gray = gray_im.point(lambda p, thr=bg_lum + 14: 255 if p > thr else 0)
                       raw_im = ImageOps.colorize(hard_gray, black=c_bg, white=c_fg).convert("RGB")
                   else:
                       c_bg, c_fg = pal
@@ -180,7 +180,7 @@ jobs:
                                       with open(fp, "w", encoding="utf-8") as f:
                                           f.write(f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"/>\n')
 
-          from fontTools.ttLib import TTFont        
+          from fontTools.ttLib import TTFont
           from fontTools.pens.transformPen import TransformPen
           from fontTools.pens.ttGlyphPen import TTGlyphPen
 
@@ -489,13 +489,13 @@ jobs:
                       patch_file(p, lambda s: s.replace('"exteraless"', '"ZetraGram"').replace('"Exteraless"', '"ZetraGram"'))
           for root, _, files in os.walk("TMessagesProj/src/main/java"):
               for fn in files:
-                  if fn.endswith((".java", ".kt")) and ("appearance" in root.lower() or "Appearance" in fn or "Navigation" in fn or "ChatMessageCell" in fn):
+                  if fn.endswith((".java", ".kt")) and ("appearance" in root.lower() or "Appearance" in fn or "Navigation" in fn or "MainTabs" in fn or "ChatMessageCell" in fn):
                       p = os.path.join(root, fn)
                       patch_file(p, lambda s: re.sub(r'"([^"\n]*)[Ee]xteraless([^"\n]*)"', r'"\1ZetraGram\2"', s)
                                                .replace("Typeface.DEFAULT_BOLD", "AndroidUtilities.bold()")
                                                .replace("Typeface.DEFAULT", "AndroidUtilities.getTypeface(\"\")"))
 
-          # 4. Экран "Темы" 
+          # 4. Экран "Темы"
           themes_java = '''package org.telegram.ui.Components.exteraless;
 
           import android.content.Context;
@@ -669,8 +669,10 @@ jobs:
                       if (applyTheme) {
                           Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE;
                           Theme.saveAutoNightThemeConfig();
+                          File persistFile = new File(ctx.getFilesDir(), "sg_active_theme.attheme");
                           Theme.ThemeInfo targetTheme = null;
                           if ("default".equals(item.id)) {
+                              if (persistFile.exists()) persistFile.delete();
                               targetTheme = Theme.getTheme(isDark ? "Dark Blue" : "Default");
                               if (targetTheme == null) targetTheme = Theme.getTheme(isDark ? "Night" : "Day");
                           } else {
@@ -678,20 +680,20 @@ jobs:
                               String fileName = item.id + suffix;
                               File outFile = new File(ctx.getFilesDir(), fileName);
                               try (InputStream is = ctx.getAssets().open("sg_themes/" + fileName);
-                                   FileOutputStream fos = new FileOutputStream(outFile)) {
+                                   FileOutputStream fos = new FileOutputStream(outFile);
+                                   FileOutputStream pfos = new FileOutputStream(persistFile)) {
                                   byte[] buf = new byte[4 * 1024];
                                   int n;
-                                  while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                                  while ((n = is.read(buf)) > 0) {
+                                      fos.write(buf, 0, n);
+                                      pfos.write(buf, 0, n);
+                                  }
                               }
                               targetTheme = Theme.applyThemeFile(outFile, item.title + (isDark ? " Dark" : " Light"), null, false);
                           }
                           if (targetTheme != null) {
                               Theme.applyTheme(targetTheme, true);
                               Theme.saveCurrentTheme(targetTheme, isDark, true, false);
-                              ctx.getSharedPreferences("themeconfig", 0).edit()
-                                  .putString(isDark ? "currentDarkTheme" : "currentTheme", targetTheme.getKey())
-                                  .putBoolean("isDarkTheme", isDark)
-                                  .commit();
                           }
                       }
 
@@ -716,7 +718,7 @@ jobs:
                       }
                   } catch (Throwable ignored) {}
               }
-              
+
               private class ThemeCardView extends LinearLayout {
                   private final ImageView iconView;
                   private final TextView titleView;
@@ -862,6 +864,10 @@ jobs:
           os.makedirs("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless", exist_ok=True)
           with open("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless/SpaceGramThemesActivity.java", "w", encoding="utf-8") as f:
               f.write(themes_java)
+
+          patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java",
+                     lambda s: s.replace("themesLoaded = true;",
+                                         "themesLoaded = true;\n        try { java.io.File sgTf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), \"sg_active_theme.attheme\"); if (sgTf.exists()) { ThemeInfo sgTi = applyThemeFile(sgTf, \"ZetraGram Custom\", null, false); if (sgTi != null) { currentTheme = sgTi; currentNightTheme = sgTi; } } } catch (Throwable ignored) {}"))
 
           # 5. Экран "О форке"
           fork_activity_path = "TMessagesProj/src/main/java/app/exteraless/settings/ForkInfoActivity.java"
