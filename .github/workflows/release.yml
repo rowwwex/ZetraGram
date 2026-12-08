@@ -78,7 +78,7 @@ jobs:
           find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@SpaceGram_Client|@ZetraGram|g' {} +
 
           pip install -q Pillow fonttools
-          python3 - << 'EOF'
+          python3 - <<-'EOF'
           import os, re, urllib.request
           from PIL import Image, ImageFilter, ImageDraw
           from fontTools.ttLib import TTFont
@@ -615,8 +615,8 @@ jobs:
                       patch_file(p, lambda s: s.replace(">exteraless<", ">ZetraGram<").replace(">Exteraless<", ">ZetraGram<"))
                       for old_n, new_n in icon_names.items():
                           patch_file(p, lambda s, o=old_n, n=new_n: re.sub(rf'(name="AppIcon{o}"[^>]*>)[^<]+<', rf'\g<1>{n}<', s))
-          EOF 
-      
+          EOF
+
       - name: Free up disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/* /opt/ghc
