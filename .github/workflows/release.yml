@@ -45,7 +45,7 @@ jobs:
             TMessagesProj/release.keystore
             ~/.android/debug.keystore
           key: zetragram-signing-key-v1
-          
+
       - name: Set up Ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -65,7 +65,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake yasm nasm
 
-      - name: Apply ZetraGram v0.3 Themes & Fonts Patch
+      - name: Apply ZetraGram v0.3 Fonts & Icons Patch
         env:
           SECRET_APP_ID: ${{ secrets.APP_ID }}
           SECRET_APP_HASH: ${{ secrets.APP_HASH }}
@@ -79,107 +79,8 @@ jobs:
 
           pip install -q Pillow fonttools
           python3 - << 'EOF'
-          import os, re, glob, colorsys, urllib.request
-          from PIL import Image, ImageOps
-
-          # 0.1 Генерация всех 11 иконок ZetraGram (безопасный масштаб 56%, Mint Pulse тиффани+чёрный, Light белый+тёмно-красный)
-          base_icon_path = "TMessagesProj/src/main/assets/zg_base.png"
-          res_dir = "TMessagesProj/src/main/res"
-          if os.path.exists(base_icon_path):
-              base_im = Image.open(base_icon_path).convert("RGB")
-              gray_im = ImageOps.grayscale(base_im)
-              norm_gray = ImageOps.autocontrast(gray_im, cutoff=0)
-
-              icon_palettes = [
-                  ("ic_launcher",    "exteraless", None),
-                  ("blueprint_icon", "blueprint",  ("#07080C", "#FF0055")),
-                  ("red_icon",       "red",        ("#031926", "#38BDF8")),
-                  ("nya_icon",       "nya",        ("#38E5D4", "#050505")),
-                  ("ayu_icon",       "ayu",        ("#1A2408", "#D4F73E")),
-                  ("quack_icon",     "quack",      ("#042618", "#34D399")),
-                  ("go_icon",        "go",         ("#261004", "#FB923C")),
-                  ("hand_icon",      "hand",       ("#061638", "#60A5FA")),
-                  ("mono_icon",      "mono",       ("#180833", "#C084FC")),
-                  ("nothing_icon",   "nothing",    ("#09090B", "#FFFFFF")),
-                  ("plus_icon",      "plus",       ("#FFFFFF", "#8B0000")),
-              ]
-              nodpi_dir = os.path.join(res_dir, "drawable-nodpi")
-              os.makedirs(nodpi_dir, exist_ok=True)
-              ns_android = "http://schemas." + "android" + ".com/apk/res/android"
-
-              for idx, (alias_name, key_tag, pal) in enumerate(icon_palettes):
-                  if pal is None:
-                      raw_im = base_im.copy()
-                  elif key_tag == "blueprint":
-                      mag_im = ImageOps.colorize(norm_gray, black="#07080C", white="#FF0055").convert("RGB")
-                      cya_im = ImageOps.colorize(norm_gray, black="#07080C", white="#00F0FF").convert("RGB")
-                      w, h = mag_im.size
-                      r_ch, _, _ = mag_im.split()
-                      _, g_ch, b_ch = cya_im.split()
-                      r_shift = Image.new("L", (w, h), 7)
-                      r_shift.paste(r_ch, (-12, 3))
-                      b_shift = Image.new("L", (w, h), 12)
-                      b_shift.paste(b_ch, (12, -3))
-                      raw_im = Image.merge("RGB", (r_shift, g_ch, b_shift))
-                      for gy in range(80, h - 80, 95):
-                          strip = raw_im.crop((0, gy, w, gy + 12))
-                          raw_im.paste(strip, (16 if (gy // 95) % 2 == 0 else -16, gy))
-                  elif key_tag in ("plus", "nya"):
-                      c_bg, c_fg = pal
-                      bg_lum = gray_im.getpixel((4, 4))
-                      hard_gray = gray_im.point(lambda p, thr=bg_lum + 14: 255 if p > thr else 0)
-                      raw_im = ImageOps.colorize(hard_gray, black=c_bg, white=c_fg).convert("RGB")
-                  else:
-                      c_bg, c_fg = pal
-                      raw_im = ImageOps.colorize(norm_gray, black=c_bg, white=c_fg).convert("RGB")
-
-                  raw_im.resize((192, 192), Image.LANCZOS).save(os.path.join(nodpi_dir, f"zg_card_{idx}.png"))
-
-                  bg_rgb = raw_im.getpixel((4, 4))
-                  bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
-                  padded_im = Image.new("RGB", (512, 512), bg_rgb)
-                  padded_im.paste(raw_im.resize((288, 288), Image.LANCZOS), (112, 112))
-
-                  fg_name = f"zg_fg_{key_tag}"
-                  bg_name = f"zg_bg_{key_tag}"
-                  padded_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
-                  with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
-                      f.write(f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n')
-
-                  adaptive_xml = (
-                      '<?xml version="1.0" encoding="utf-8"?>\n'
-                      f'<adaptive-icon xmlns:android="{ns_android}">\n'
-                      f'    <background android:drawable="@drawable/{bg_name}"/>\n'
-                      f'    <foreground android:drawable="@drawable/{fg_name}"/>\n'
-                      '</adaptive-icon>\n'
-                  )
-                  for d in os.listdir(res_dir):
-                      d_path = os.path.join(res_dir, d)
-                      if not os.path.isdir(d_path):
-                          continue
-                      if d in ("mipmap-anydpi-v26", "drawable-anydpi-v26"):
-                          for fn in os.listdir(d_path):
-                              fl = fn.lower()
-                              if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
-                                  continue
-                              if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
-                                  with open(os.path.join(d_path, fn), "w", encoding="utf-8") as f:
-                                      f.write(adaptive_xml)
-                      elif d.startswith(("drawable", "mipmap")):
-                          for fn in os.listdir(d_path):
-                              fl = fn.lower()
-                              if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
-                                  continue
-                              if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
-                                  fp = os.path.join(d_path, fn)
-                                  if fl.endswith(".png"):
-                                      sz = Image.open(fp).size
-                                      use_im = padded_im if ("foreground" in fl or "background" in fl) else raw_im
-                                      use_im.resize(sz, Image.LANCZOS).save(fp)
-                                  elif fl.endswith(".xml") and "foreground" in fl:
-                                      with open(fp, "w", encoding="utf-8") as f:
-                                          f.write(f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"/>\n')
-
+          import os, re, urllib.request
+          from PIL import Image, ImageFilter, ImageDraw
           from fontTools.ttLib import TTFont
           from fontTools.pens.transformPen import TransformPen
           from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -192,184 +93,103 @@ jobs:
                   if new_txt != txt:
                       with open(path, 'w', encoding='utf-8') as f:
                           f.write(new_txt)
-                      print("Patched:", path)
 
-          def scale_ttf(path, sx, sy):
-              if not os.path.exists(path):
-                  return
-              try:
-                  font = TTFont(path)
-                  glyf = font['glyf']
-                  hmtx = font['hmtx']
-                  for name in font.getGlyphOrder():
-                      g = glyf[name]
-                      if g.numberOfContours > 0:
-                          pen = TTGlyphPen(glyf)
-                          tpen = TransformPen(pen, (sx, 0, 0, sy, 0, 0))
-                          g.draw(tpen, glyf)
-                          glyf[name] = pen.glyph()
-                      elif g.isComposite():
-                          for comp in g.components:
-                              comp.x = int(round(comp.x * sx))
-                              comp.y = int(round(comp.y * sy))
-                      adv, lsb = hmtx[name]
-                      hmtx[name] = (int(round(adv * sx)), int(round(lsb * sx)))
-                  font.save(path)
-                  print(f"Scaled {path}: {sx}x{sy}")
-              except Exception as e:
-                  print("Scale skip:", path, e)
-          
-          # 0. Скачиваем статичные TTF-шрифты с кириллицей (имена 1-в-1 с Java)
+          # 1. Установка твоих 11 иконок из assets/zg_icons/ (1.png .. 11.png)
+          icons_dir = "TMessagesProj/src/main/assets/zg_icons"
+          fallback = "TMessagesProj/src/main/assets/zg_base.png"
+          res_dir = "TMessagesProj/src/main/res"
+          nodpi_dir = os.path.join(res_dir, "drawable-nodpi")
+          os.makedirs(nodpi_dir, exist_ok=True)
+          ns_android = "http://schemas." + "android" + ".com/apk/res/android"
+
+          icon_files = [
+              ("ic_launcher",    "exteraless", "1.png"),
+              ("blueprint_icon", "blueprint",  "2.png"),
+              ("red_icon",       "red",        "3.png"),
+              ("nya_icon",       "nya",        "4.png"),
+              ("ayu_icon",       "ayu",        "5.png"),
+              ("quack_icon",     "quack",      "6.png"),
+              ("go_icon",        "go",         "7.png"),
+              ("hand_icon",      "hand",       "8.png"),
+              ("mono_icon",      "mono",       "9.png"),
+              ("nothing_icon",   "nothing",    "10.png"),
+              ("plus_icon",      "plus",       "11.png"),
+          ]
+
+          mask = Image.new("L", (320, 320), 0)
+          ImageDraw.Draw(mask).rounded_rectangle([16, 16, 304, 304], radius=72, fill=255)
+          mask = mask.filter(ImageFilter.GaussianBlur(10))
+
+          for alias_name, key_tag, fname in icon_files:
+              src = os.path.join(icons_dir, fname)
+              if not os.path.exists(src):
+                  src = fallback
+              if not os.path.exists(src):
+                  continue
+
+              raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
+              bg_im = raw_im.filter(ImageFilter.GaussianBlur(28))
+              fg_im = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+              fg_im.paste(raw_im.resize((320, 320), Image.LANCZOS), (96, 96), mask)
+
+              bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
+              bg_im.save(os.path.join(nodpi_dir, bg_name + ".png"))
+              fg_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
+
+              adaptive_xml = (
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  f'<adaptive-icon xmlns:android="{ns_android}">\n'
+                  f'    <background android:drawable="@drawable/{bg_name}"/>\n'
+                  f'    <foreground android:drawable="@drawable/{fg_name}"/>\n'
+                  '</adaptive-icon>\n'
+              )
+              for d in os.listdir(res_dir):
+                  d_path = os.path.join(res_dir, d)
+                  if not os.path.isdir(d_path):
+                      continue
+                  if d in ("mipmap-anydpi-v26", "drawable-anydpi-v26"):
+                      for fn in os.listdir(d_path):
+                          fl = fn.lower()
+                          if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
+                              continue
+                          if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
+                              with open(os.path.join(d_path, fn), "w", encoding="utf-8") as f:
+                                  f.write(adaptive_xml)
+                  elif d.startswith(("drawable", "mipmap")):
+                      for fn in os.listdir(d_path):
+                          fl = fn.lower()
+                          if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
+                              continue
+                          if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
+                              fp = os.path.join(d_path, fn)
+                              if fl.endswith(".png"):
+                                  sz = Image.open(fp).size
+                                  (fg_im if "foreground" in fl else raw_im).resize(sz, Image.LANCZOS).save(fp)
+                              elif fl.endswith(".xml") and "foreground" in fl:
+                                  with open(fp, "w", encoding="utf-8") as f:
+                                      f.write(f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"/>\n')
+
+          # 2. Скачивание 6 адекватных шрифтов с кириллицей
           fonts_dir = "TMessagesProj/src/main/assets/fonts"
           os.makedirs(fonts_dir, exist_ok=True)
           gfonts_base = "https://" + ".".join(["fonts", "googleapis", "com"]) + "/css2?family="
-          font_targets = [
+          for fname, query in [
               ("sg_euclid.ttf",    "Montserrat:wght@500&subset=cyrillic"),
-              ("sg_pixel.ttf",     "Pixelify+Sans:wght@500&subset=cyrillic"),
-              ("sg_dot.ttf",       "Handjet:wght@500&subset=cyrillic"),
+              ("sg_inter.ttf",     "Inter:wght@500&subset=cyrillic"),
+              ("sg_thin.ttf",      "Raleway:wght@300&subset=cyrillic"),
+              ("sg_serif.ttf",     "Lora:wght@500&subset=cyrillic"),
               ("sg_jetbrains.ttf", "JetBrains+Mono:wght@500&subset=cyrillic"),
-          ]
-          for fname, query in font_targets:
+              ("sg_script.ttf",    "Caveat:wght@500&subset=cyrillic"),
+          ]:
               try:
                   req = urllib.request.Request(gfonts_base + query, headers={"User-Agent": "Android 4.0"})
                   css = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
                   m = re.search(r'(https://[^)\s]+\.ttf)', css)
                   if m:
                       urllib.request.urlretrieve(m.group(1), os.path.join(fonts_dir, fname))
-                      print("Downloaded font:", fname)
-              except Exception as e:
-                  print("Font skip:", fname, e)
-
-          scale_ttf(os.path.join(fonts_dir, "sg_pixel.ttf"), 0.90, 0.90)
-          scale_ttf(os.path.join(fonts_dir, "sg_dot.ttf"), 1.28, 1.20)                   
-          
-          # 1. Бренд, ссылки и канал
-          for root, _, files in os.walk("TMessagesProj/src/main/java"):
-              for fn in files:
-                  if fn.endswith((".java", ".kt")) and fn != "OpenExteraSettingsActivity.java":
-                      p = os.path.join(root, fn)
-                      patch_file(p, lambda s: s.replace('"exteraless"', '"ZetraGram"')
-                                               .replace('"Exteraless"', '"ZetraGram"')
-                                               .replace('exteraless/exteraless', 'rowwwex/ZetraGram')
-                                               .replace('rowwwex/SpaceGram', 'rowwwex/ZetraGram')
-                                               .replace('openByUserName("exteraless"', 'openByUserName("ZetraGram"')
-                                               .replace('openByUserName("SpaceGram_Client"', 'openByUserName("ZetraGram"')
-                                               .replace('"@exteraless"', '"@ZetraGram"')
-                                               .replace('"@SpaceGram_Client"', '"@ZetraGram"'))
-          
-          # 2. Генерация 22 сбалансированных тем (единый тон списка чатов, карточек и чата)
-          assets_dir = "TMessagesProj/src/main/assets"
-          themes_out = os.path.join(assets_dir, "sg_themes")
-          os.makedirs(themes_out, exist_ok=True)
-
-          def hex_to_rgb(h):
-              h = h.lstrip('#')
-              return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
-
-          def signed_to_argb(val):
-              u = val & 0xFFFFFFFF
-              return ((u >> 24) & 0xFF, (u >> 16) & 0xFF, (u >> 8) & 0xFF, u & 0xFF)
-
-          def argb_to_signed(a, r, g, b):
-              u = ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF)
-              return u - 0x100000000 if u >= 0x80000000 else u
-
-          def build_theme_pair(out_prefix, base_dark, base_light, accent_hex, dark_bg, dark_card, dark_bub, light_bg, light_bub):
-              ar, ag, ab = hex_to_rgb("#18181B" if out_prefix == "sg_nothing" else accent_hex)
-              ah, al, asat = colorsys.rgb_to_hls(ar / 255.0, ag / 255.0, ab / 255.0)
-              if os.path.exists(base_dark):
-                  dar, dag, dab = hex_to_rgb(accent_hex)
-                  dah, dal, dasat = colorsys.rgb_to_hls(dar / 255.0, dag / 255.0, dab / 255.0)
-                  bgr, bgg, bgb = hex_to_rgb(dark_bg)
-                  cr, cg, cb = hex_to_rgb(dark_card)
-                  bur, bug, bub = hex_to_rgb(dark_bub)
-                  lines = []
-                  with open(base_dark, "r", encoding="utf-8", errors="ignore") as f:
-                      for line in f:
-                          line = line.strip()
-                          if "=" not in line or line.startswith("//"):
-                              continue
-                          k, v = line.split("=", 1)
-                          try:
-                              num = int(v.strip())
-                          except ValueError:
-                              lines.append(f"{k}={v}")
-                              continue
-                          a, r, g, b = signed_to_argb(num)
-                          kl = k.lower()
-                          h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
-                          if "chat_outbubble" in kl and "shadow" not in kl and "selected" not in kl:
-                              r, g, b = bur, bug, bub
-                          elif "chat_inbubble" in kl and "shadow" not in kl and "selected" not in kl:
-                              r, g, b = cr, cg, cb
-                          elif "chat_wallpaper" in kl or "windowbackgroundgray" in kl or "chat_messagepanelbackground" in kl:
-                              r, g, b = bgr, bgg, bgb
-                          elif ("windowbackgroundwhite" in kl or "actionbardefault" in kl or "dialogbackground" in kl) and "text" not in kl and "icon" not in kl and "search" not in kl and l < 0.30:
-                              r, g, b = cr, cg, cb
-                          elif s > 0.22 and 0.14 < l < 0.88:
-                              if out_prefix == "sg_nothing":
-                                  nr, ng, nb = colorsys.hls_to_rgb(0.0, min(0.88, max(0.75, l)), 0.0)
-                              else:
-                                  nr, ng, nb = colorsys.hls_to_rgb(dah, min(0.52, max(0.35, l)), min(0.88, max(dasat * 0.85, s)))
-                              r, g, b = int(nr * 255), int(ng * 255), int(nb * 255)
-                          lines.append(f"{k}={argb_to_signed(a, r, g, b)}")
-                  with open(os.path.join(themes_out, f"{out_prefix}_dark.attheme"), "w", encoding="utf-8") as f:
-                      f.write("\n".join(lines) + "\n")
-
-              if os.path.exists(base_light):
-                  lbgr, lbgg, lbgb = hex_to_rgb(light_bg)
-                  lbur, lbug, lbub = hex_to_rgb(light_bub)
-                  lines = []
-                  with open(base_light, "r", encoding="utf-8", errors="ignore") as f:
-                      for line in f:
-                          line = line.strip()
-                          if "=" not in line or line.startswith("//"):
-                              continue
-                          k, v = line.split("=", 1)
-                          try:
-                              num = int(v.strip())
-                          except ValueError:
-                              lines.append(f"{k}={v}")
-                              continue
-                          a, r, g, b = signed_to_argb(num)
-                          kl = k.lower()
-                          h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
-                          if "chat_outbubble" in kl and "shadow" not in kl and "selected" not in kl:
-                              r, g, b = lbur, lbug, lbub
-                          elif "chat_wallpaper" in kl:
-                              r, g, b = lbgr, lbgg, lbgb
-                          elif s > 0.22 and 0.15 < l < 0.85:
-                              if out_prefix == "sg_nothing":
-                                  nr, ng, nb = colorsys.hls_to_rgb(0.0, min(0.18, max(0.10, l * 0.35)), 0.0)
-                              else:
-                                  nr, ng, nb = colorsys.hls_to_rgb(ah, min(0.45, l), min(0.88, max(asat * 0.85, s)))
-                              r, g, b = int(nr * 255), int(ng * 255), int(nb * 255)
-                          lines.append(f"{k}={argb_to_signed(a, r, g, b)}")
-                  with open(os.path.join(themes_out, f"{out_prefix}_light.attheme"), "w", encoding="utf-8") as f:
-                      f.write("\n".join(lines) + "\n")
-
-          amoled_b = os.path.join(assets_dir, "amoled.attheme")
-          night_b = os.path.join(assets_dir, "night.attheme")
-          day_b = os.path.join(assets_dir, "day.attheme")
-
-          theme_specs = [
-              ("sg_cosmic",  night_b,  day_b, "#3E8E57", "#050D09", "#0B1912", "#2E7D46", "#EBF3EE", "#D8EDE0"),
-              ("sg_glitch",  night_b,  day_b, "#E11D48", "#100B12", "#1B121E", "#BE123C", "#F8F2F5", "#FFE4E6"),
-              ("sg_cyan",    night_b,  day_b, "#0284C7", "#06131D", "#0C2130", "#0369A1", "#EEF6F8", "#CFFAFE"),
-              ("sg_emerald", night_b,  day_b, "#14B8A6", "#041C1A", "#092B28", "#0D9488", "#ECFAF8", "#CCFBF1"),
-              ("sg_pixel",   night_b,  day_b, "#84CC16", "#111707", "#1B240C", "#65A30D", "#F4F8EC", "#ECFCCB"),
-              ("sg_pixem",   night_b,  day_b, "#059669", "#041A13", "#09291F", "#047857", "#ECF9F4", "#D1FAE5"),
-              ("sg_sunset",  night_b,  day_b, "#EA580C", "#160E12", "#23161D", "#C2410C", "#F9F3F0", "#FFEDD5"),
-              ("sg_bsod",    night_b,  day_b, "#3B82F6", "#040A1C", "#091536", "#132D6E", "#EFF4FB", "#DBEAFE"),
-              ("sg_cyber",   night_b,  day_b, "#8B5CF6", "#0E091A", "#18102B", "#6D28D9", "#F4F0FA", "#EDE9FE"),
-              ("sg_nothing", amoled_b, day_b, "#E4E4E7", "#000000", "#121212", "#27272A", "#F4F4F5", "#E4E4E7"),
-              ("sg_light",   night_b,  day_b, "#DC2626", "#111113", "#1B1B1F", "#991B1B", "#F4F4F5", "#FEE2E2"),
-          ]
-          
-          for spec in theme_specs:
-              build_theme_pair(*spec)
-
-          # 3. Шрифты по всему интерфейсу + заголовок ZetraGram
+              except Exception:
+                  pass
+          # 3. Движок шрифтов (6 пресетов + свой файл .ttf/.otf/.zip из памяти телефона)
           def patch_typeface(s):
               helper_code = '''
               private static int cachedFontMode = -1;
@@ -433,20 +253,32 @@ jobs:
                   } catch (Throwable ignored) {}
               }
 
+              public static Typeface getCustomFontByMode(int mode, boolean bold) {
+                  if (ApplicationLoader.applicationContext == null || mode == 0) return null;
+                  try {
+                      Typeface base = null;
+                      if (mode == 99) {
+                          java.io.File cf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "zg_custom_font.ttf");
+                          if (cf.exists() && cf.length() > 0) base = Typeface.createFromFile(cf);
+                      } else {
+                          String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_inter.ttf" : (mode == 3 ? "sg_thin.ttf" : (mode == 4 ? "sg_serif.ttf" : (mode == 5 ? "sg_jetbrains.ttf" : "sg_script.ttf"))));
+                          base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/" + file);
+                      }
+                      if (base == null) return null;
+                      return bold ? Typeface.create(base, Typeface.BOLD) : base;
+                  } catch (Throwable t) {
+                      return null;
+                  }
+              }
+
               private static Typeface getCustomFont(boolean bold) {
                   if (ApplicationLoader.applicationContext == null) return null;
                   int mode = ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0);
                   if (mode == 0) return null;
                   if (mode != cachedFontMode) {
                       cachedFontMode = mode;
-                      String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_pixel.ttf" : (mode == 3 ? "sg_dot.ttf" : "sg_jetbrains.ttf"));
-                      try {
-                          customReg = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/" + file);
-                          customBold = Typeface.create(customReg, Typeface.BOLD);
-                      } catch (Throwable t) {
-                          customReg = null;
-                          customBold = null;
-                      }
+                      customReg = getCustomFontByMode(mode, false);
+                      customBold = getCustomFontByMode(mode, true);
                   }
                   return bold ? customBold : customReg;
               }
@@ -478,15 +310,6 @@ jobs:
           patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java",
                      lambda s: s.replace("public void onResume() {",
                                          "public void onResume() {\n        org.telegram.messenger.AndroidUtilities.applyFontToViewTree(fragmentView);"))
-          patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
-                     lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s)
-                                .replace('"exteraless"', '"ZetraGram"')
-                                .replace('"Exteraless"', '"ZetraGram"'))
-          for root, _, files in os.walk("TMessagesProj/src/main/java"):
-              for fn in files:
-                  if fn.endswith((".java", ".kt")) and fn not in ("OpenExteraSettingsActivity.java", "ForkInfoActivity.java"):
-                      p = os.path.join(root, fn)
-                      patch_file(p, lambda s: s.replace('"exteraless"', '"ZetraGram"').replace('"Exteraless"', '"ZetraGram"'))
           for root, _, files in os.walk("TMessagesProj/src/main/java"):
               for fn in files:
                   if fn.endswith((".java", ".kt")) and ("appearance" in root.lower() or "Appearance" in fn or "Navigation" in fn or "MainTabs" in fn or "ChatMessageCell" in fn):
@@ -494,15 +317,15 @@ jobs:
                       patch_file(p, lambda s: re.sub(r'"([^"\n]*)[Ee]xteraless([^"\n]*)"', r'"\1ZetraGram\2"', s)
                                                .replace("Typeface.DEFAULT_BOLD", "AndroidUtilities.bold()")
                                                .replace("Typeface.DEFAULT", "AndroidUtilities.getTypeface(\"\")"))
+          # 4. Экран "Шрифты" (карточки Aa + выбор своего .ttf, .otf или .zip)
+          fonts_java = '''package org.telegram.ui.Components.exteraless;
 
-          # 4. Экран "Темы"
-          themes_java = '''package org.telegram.ui.Components.exteraless;
-
+          import android.app.Activity;
           import android.content.Context;
-          import android.graphics.Bitmap;
-          import android.graphics.BitmapFactory;
+          import android.content.Intent;
+          import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
-          import android.graphics.drawable.StateListDrawable;
+          import android.net.Uri;
           import android.text.TextUtils;
           import android.util.TypedValue;
           import android.view.Gravity;
@@ -517,582 +340,308 @@ jobs:
           import org.telegram.messenger.AndroidUtilities;
           import org.telegram.messenger.ApplicationLoader;
           import org.telegram.messenger.R;
-          import org.telegram.ui.ActionBar.AlertDialog;
           import org.telegram.ui.ActionBar.Theme;
-          import org.telegram.ui.Cells.CheckBoxCell;
+          import org.telegram.ui.Components.BulletinFactory;
           import org.telegram.ui.Components.LayoutHelper;
           import org.telegram.ui.Components.RecyclerListView;
           import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.InputStream;
+          import java.util.zip.ZipEntry;
+          import java.util.zip.ZipInputStream;
 
           public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
 
-              private static class ThemeItem {
-                  final String id;
+              private static final int REQ_PICK_FONT = 7491;
+
+              private static class FontItem {
+                  final int mode;
                   final String title;
-                  final String desc;
-                  final int cardIconRes;
-                  final String iconTag;
-                  final int fontMode;
-                  final String fontLabel;
-                  ThemeItem(String id, String title, String desc, int cardIconRes, String iconTag, int fontMode, String fontLabel) {
-                      this.id = id;
+                  final String subtitle;
+                  FontItem(int mode, String title, String subtitle) {
+                      this.mode = mode;
                       this.title = title;
-                      this.desc = desc;
-                      this.cardIconRes = cardIconRes;
-                      this.iconTag = iconTag;
-                      this.fontMode = fontMode;
-                      this.fontLabel = fontLabel;
+                      this.subtitle = subtitle;
                   }
               }
 
-              private final ThemeItem[] items = new ThemeItem[] {
-                  new ThemeItem("default",    "По умолчанию",  "Стандартная тема и шрифт Telegram",            0,                    "exteraless", 0, "Стандарт"),
-                  new ThemeItem("sg_cosmic",  "ZetraGram",     "Глубокий хвойный изумруд и геометрия MD3",     R.drawable.zg_card_0, "exteraless", 1, "Euclid Circular B"),
-                  new ThemeItem("sg_glitch",  "Glitch",        "Цифровой сбой на грани темноты и хроматики",   R.drawable.zg_card_1, "blueprint",  3, "Handjet"),
-                  new ThemeItem("sg_cyan",    "Cyan Orbit",    "Чистый импульс ледяного неона в вакууме",      R.drawable.zg_card_2, "red",        1, "Euclid Circular B"),
-                  new ThemeItem("sg_emerald", "Mint Pulse",    "Свежий мятный неон и высокий контраст",        R.drawable.zg_card_3, "nya",        1, "Euclid Circular B"),
-                  new ThemeItem("sg_pixel",   "Forest",        "Ламповая классика в духе воксельных миров",    R.drawable.zg_card_4, "ayu",        2, "Minecraft"),
-                  new ThemeItem("sg_pixem",   "Jade",          "Редкая руда и строгая 8-битная геометрия",     R.drawable.zg_card_5, "quack",      2, "Minecraft"),
-                  new ThemeItem("sg_sunset",  "Sunset",        "Тёплый горизонт заката и вечерний градиент",   R.drawable.zg_card_6, "go",         1, "Euclid Circular B"),
-                  new ThemeItem("sg_bsod",    "BSOD",          "Критическая эстетика синего экрана 0x0000007B",R.drawable.zg_card_7, "hand",       4, "JetBrains Mono"),
-                  new ThemeItem("sg_cyber",   "Cyber",         "Ночной мегаполис и электрический разряд",      R.drawable.zg_card_8, "mono",       4, "JetBrains Mono"),
-                  new ThemeItem("sg_nothing", "Nothing",       "Чистый монохром, матрица и ничего лишнего",    R.drawable.zg_card_9, "nothing",    3, "Handjet"),
-                  new ThemeItem("sg_light",   "Light",         "Минимализм с острым алым акцентом",            R.drawable.zg_card_10,"plus",       1, "Euclid Circular B"),
+              private final FontItem[] items = new FontItem[] {
+                  new FontItem(0,  "Системный",       "Съешь же ещё этих мягких булок..."),
+                  new FontItem(1,  "Euclid Circular", "Съешь же ещё этих мягких булок..."),
+                  new FontItem(2,  "Inter",           "Съешь же ещё этих мягких булок..."),
+                  new FontItem(3,  "Тонкий",          "Съешь же ещё этих мягких булок..."),
+                  new FontItem(4,  "С засечками",     "Съешь же ещё этих мягких булок..."),
+                  new FontItem(5,  "Моноширинный",    "Съешь же ещё этих мягких булок..."),
+                  new FontItem(6,  "Рукописный",      "Съешь же ещё этих мягких булок..."),
+                  new FontItem(99, "Выбрать .ttf, .otf или .zip", "Свой файл шрифта из памяти"),
               };
 
-              private int bottomSpaceRow;
+              @Override protected String getActionBarTitle() { return "Шрифты"; }
+              @Override protected void updateRows() { rowCount = items.length; }
+              @Override protected BaseListAdapter createAdapter(Context context) { return new ListAdapter(context); }
+              @Override protected void onItemClick(View view, int position, float x, float y) {}
 
-              @Override
-              protected String getActionBarTitle() {
-                  return "Темы";
+              private int getCurrentFontMode() {
+                  Context ctx = ApplicationLoader.applicationContext;
+                  return ctx != null ? ctx.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0) : 0;
               }
 
-              @Override
-              protected void updateRows() {
-                  rowCount = 0;
-                  for (int i = 0; i < items.length; i++) {
-                      rowCount++;
+              private void applyFontMode(int mode) {
+                  Context ctx = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext : getParentActivity();
+                  if (ctx == null) return;
+                  ctx.getSharedPreferences("spacegram_prefs", 0).edit().putInt("font_style", mode).commit();
+                  AndroidUtilities.resetCustomFont();
+                  if (parentLayout != null) {
+                      parentLayout.rebuildAllFragmentViews(true, true);
+                      AndroidUtilities.applyFontToViewTree(parentLayout.getView());
                   }
-                  bottomSpaceRow = rowCount++;
+                  if (listView != null && listView.getAdapter() != null) {
+                      listView.getAdapter().notifyDataSetChanged();
+                  }
               }
 
-              @Override
-              protected BaseListAdapter createAdapter(Context context) {
-                  return new ListAdapter(context);
-              }
-
-              @Override
-              protected void onItemClick(View view, int position, float x, float y) {
-              }
-
-              private static StateListDrawable makeThemeButtonBg(int radiusDp) {
-                  int r = AndroidUtilities.dp(radiusDp);
-                  int accent = Theme.getColor(Theme.key_chats_actionBackground);
-                  if (accent == 0) accent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4);
-                  GradientDrawable normal = new GradientDrawable();
-                  normal.setColor(accent);
-                  normal.setCornerRadius(r);
-
-                  GradientDrawable pressed = new GradientDrawable();
-                  pressed.setColor(Theme.multAlpha(accent, 0.8f));
-                  pressed.setCornerRadius(r);
-
-                  StateListDrawable sld = new StateListDrawable();
-                  sld.addState(new int[]{android.R.attr.state_pressed}, pressed);
-                  sld.addState(new int[]{}, normal);
-                  return sld;
-              }
-
-              private void showApplyDialog(ThemeItem item, boolean isDark) {
-                  Context act = getParentActivity();
+              private void openFontPicker() {
+                  Activity act = getParentActivity();
                   if (act == null) return;
-
-                  String[] labels = new String[]{
-                      isDark ? "Тёмная тема оформления" : "Светлая тема оформления",
-                      "Иконка приложения",
-                      "Шрифт (" + item.fontLabel + ")"
-                  };
-
-                  LinearLayout box = new LinearLayout(act);
-                  box.setOrientation(LinearLayout.VERTICAL);
-                  box.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
-
-                  final CheckBoxCell[] cells = new CheckBoxCell[3];
-                  for (int i = 0; i < 3; i++) {
-                      CheckBoxCell cell = new CheckBoxCell(act, 1);
-                      cell.setText(labels[i], "", true, i < 2);
-                      cell.setOnClickListener(v -> cell.setChecked(!cell.isChecked(), true));
-                      cells[i] = cell;
-                      box.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-                  }
-
-                  AlertDialog.Builder builder = new AlertDialog.Builder(act);
-                  builder.setTitle(item.title);
-                  builder.setView(box);
-                  builder.setPositiveButton("Применить", (d, w) -> applyThemeSelection(item, isDark, cells[0].isChecked(), cells[1].isChecked(), cells[2].isChecked()));
-                  builder.setNegativeButton("Отмена", null);
-                  showDialog(builder.create());
+                  try {
+                      Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                      intent.addCategory(Intent.CATEGORY_OPENABLE);
+                      intent.setType("*/*");
+                      act.startActivityForResult(intent, REQ_PICK_FONT);
+                  } catch (Throwable ignored) {}
               }
 
-              private static void switchLauncherIconByTag(String tag) {
-                  try {
-                      Class<?> cls = Class.forName("org.telegram.ui.LauncherIconController");
-                      Class<?> enumCls = Class.forName("org.telegram.ui.LauncherIconController$LauncherIcon");
-                      Object[] vals = enumCls.getEnumConstants();
-                      if (vals == null) return;
-                      Object chosen = null;
-                      String t = tag.toLowerCase(java.util.Locale.US);
-                      for (Object v : vals) {
-                          String n = v.toString().toLowerCase(java.util.Locale.US);
-                          if (n.equals(t) || n.equals("appicon" + t) || ("exteraless".equals(t) && ("default".equals(n) || "exteraless".equals(n)))) {
-                              chosen = v;
+              @Override
+              public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == REQ_PICK_FONT && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                      installFontFromUri(data.getData());
+                  }
+              }
+
+              private void installFontFromUri(Uri uri) {
+                  Context ctx = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext : getParentActivity();
+                  if (ctx == null) return;
+                  File outFile = new File(ctx.getFilesDir(), "zg_custom_font.ttf");
+                  File tmpFile = new File(ctx.getFilesDir(), "zg_tmp_import");
+                  try (InputStream is = ctx.getContentResolver().openInputStream(uri);
+                       FileOutputStream fos = new FileOutputStream(tmpFile)) {
+                      if (is == null) return;
+                      byte[] buf = new byte[8192];
+                      int n;
+                      while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                  } catch (Throwable e) {
+                      return;
+                  }
+                  boolean extracted = false;
+                  try (ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(tmpFile))) {
+                      ZipEntry ze;
+                      while ((ze = zis.getNextEntry()) != null) {
+                          String name = ze.getName().toLowerCase();
+                          if (!ze.isDirectory() && (name.endsWith(".ttf") || name.endsWith(".otf")) && !name.contains("__macosx")) {
+                              try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                  byte[] buf = new byte[8192];
+                                  int n;
+                                  while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                              }
+                              extracted = true;
                               break;
                           }
                       }
-                      if (chosen == null && "exteraless".equals(t) && vals.length > 0) {
-                          chosen = vals[0];
-                      }
-                      if (chosen != null) {
-                          cls.getMethod("setIcon", enumCls).invoke(null, chosen);
-                      }
                   } catch (Throwable ignored) {}
-              }
-
-              private void applyThemeSelection(ThemeItem item, boolean isDark, boolean applyTheme, boolean applyIcon, boolean applyFont) {
+                  if (!extracted) {
+                      tmpFile.renameTo(outFile);
+                  } else {
+                      tmpFile.delete();
+                  }
                   try {
-                      Context ctx = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext : getParentActivity();
-                      if (ctx == null) return;
-
-                      if (applyTheme) {
-                          Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE;
-                          Theme.saveAutoNightThemeConfig();
-                          File persistFile = new File(ctx.getFilesDir(), "sg_active_theme.attheme");
-                          Theme.ThemeInfo targetTheme = null;
-                          if ("default".equals(item.id)) {
-                              if (persistFile.exists()) persistFile.delete();
-                              targetTheme = Theme.getTheme(isDark ? "Dark Blue" : "Default");
-                              if (targetTheme == null) targetTheme = Theme.getTheme(isDark ? "Night" : "Day");
-                          } else {
-                              String suffix = isDark ? "_dark.attheme" : "_light.attheme";
-                              String fileName = item.id + suffix;
-                              File outFile = new File(ctx.getFilesDir(), fileName);
-                              try (InputStream is = ctx.getAssets().open("sg_themes/" + fileName);
-                                   FileOutputStream fos = new FileOutputStream(outFile);
-                                   FileOutputStream pfos = new FileOutputStream(persistFile)) {
-                                  byte[] buf = new byte[4 * 1024];
-                                  int n;
-                                  while ((n = is.read(buf)) > 0) {
-                                      fos.write(buf, 0, n);
-                                      pfos.write(buf, 0, n);
-                                  }
-                              }
-                              targetTheme = Theme.applyThemeFile(outFile, item.title + (isDark ? " Dark" : " Light"), null, false);
-                          }
-                          if (targetTheme != null) {
-                              Theme.applyTheme(targetTheme, true);
-                              Theme.saveCurrentTheme(targetTheme, isDark, true, false);
-                          }
+                      Typeface test = Typeface.createFromFile(outFile);
+                      if (test != null) {
+                          applyFontMode(99);
+                          BulletinFactory.of(this).createSuccessBulletin("Шрифт применён").show();
                       }
-
-                      if (applyFont) {
-                          ctx.getSharedPreferences("spacegram_prefs", 0).edit()
-                              .putInt("font_style", item.fontMode)
-                              .putString("active_theme_id", item.id)
-                              .commit();
-                          AndroidUtilities.resetCustomFont();
-                      }
-
-                      if (applyIcon) {
-                          switchLauncherIconByTag(item.iconTag);
-                      }
-
-                      if (parentLayout != null) {
-                          parentLayout.rebuildAllFragmentViews(true, true);
-                          AndroidUtilities.applyFontToViewTree(parentLayout.getView());
-                      }
-                      if (listView != null && listView.getAdapter() != null) {
-                          listView.getAdapter().notifyDataSetChanged();
-                      }
-                  } catch (Throwable ignored) {}
+                  } catch (Throwable e) {
+                      BulletinFactory.of(this).createErrorBulletin("Неверный файл шрифта").show();
+                  }
               }
-
-              private class ThemeCardView extends LinearLayout {
-                  private final ImageView iconView;
+               
+              private class FontCardView extends LinearLayout {
+                  private final TextView aaView;
                   private final TextView titleView;
-                  private final TextView descView;
-                  private final TextView fontBadge;
-                  private final TextView darkBtn;
-                  private final TextView lightBtn;
-                  private ThemeItem currentItem;
+                  private final TextView subView;
+                  private final ImageView checkView;
+                  private FontItem currentItem;
 
-                  ThemeCardView(Context context) {
+                  FontCardView(Context context) {
                       super(context);
-                      setOrientation(VERTICAL);
-                      setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+                      setOrientation(HORIZONTAL);
+                      setGravity(Gravity.CENTER_VERTICAL);
+                      setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
 
-                      LinearLayout topRow = new LinearLayout(context);
-                      topRow.setOrientation(HORIZONTAL);
-                      topRow.setGravity(Gravity.CENTER_VERTICAL);
+                      aaView = new TextView(context);
+                      aaView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+                      aaView.setGravity(Gravity.CENTER);
+                      addView(aaView, LayoutHelper.createLinear(44, 44, 0, 0, 14, 0));
 
-                      iconView = new ImageView(context);
-                      iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                      topRow.addView(iconView, LayoutHelper.createLinear(46, 46, 0, 0, 12, 0));
-
-                      LinearLayout textCol = new LinearLayout(context);
-                      textCol.setOrientation(VERTICAL);
+                      LinearLayout col = new LinearLayout(context);
+                      col.setOrientation(VERTICAL);
 
                       titleView = new TextView(context);
                       titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-                      titleView.setTypeface(AndroidUtilities.bold());
                       titleView.setSingleLine(true);
                       titleView.setEllipsize(TextUtils.TruncateAt.END);
-                      textCol.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                      col.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-                      descView = new TextView(context);
-                      descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                      descView.setMaxLines(2);
-                      descView.setEllipsize(TextUtils.TruncateAt.END);
-                      textCol.addView(descView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+                      subView = new TextView(context);
+                      subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                      subView.setSingleLine(true);
+                      subView.setEllipsize(TextUtils.TruncateAt.END);
+                      col.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
 
-                      fontBadge = new TextView(context);
-                      fontBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-                      textCol.addView(fontBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+                      addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
 
-                      topRow.addView(textCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
-                      addView(topRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                      checkView = new ImageView(context);
+                      checkView.setImageResource(R.drawable.msg_check_s);
+                      addView(checkView, LayoutHelper.createLinear(24, 24, 8, 0, 0, 0));
 
-                      LinearLayout btnRow = new LinearLayout(context);
-                      btnRow.setOrientation(HORIZONTAL);
-
-                      darkBtn = new TextView(context);
-                      darkBtn.setGravity(Gravity.CENTER);
-                      darkBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                      darkBtn.setTypeface(AndroidUtilities.bold());
-                      darkBtn.setOnClickListener(v -> { if (currentItem != null) showApplyDialog(currentItem, true); });
-                      btnRow.addView(darkBtn, LayoutHelper.createLinear(0, 34, 1.0f, 0, 0, 5, 0));
-
-                      lightBtn = new TextView(context);
-                      lightBtn.setGravity(Gravity.CENTER);
-                      lightBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                      lightBtn.setTypeface(AndroidUtilities.bold());
-                      lightBtn.setOnClickListener(v -> { if (currentItem != null) showApplyDialog(currentItem, false); });
-                      btnRow.addView(lightBtn, LayoutHelper.createLinear(0, 34, 1.0f, 5, 0, 0, 0));
-
-                      addView(btnRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 10, 0, 0));
+                      setOnClickListener(v -> {
+                          if (currentItem == null) return;
+                          if (currentItem.mode == 99) openFontPicker();
+                          else applyFontMode(currentItem.mode);
+                      });
                   }
 
-                  void bind(ThemeItem item) {
+                  void bind(FontItem item) {
                       this.currentItem = item;
-                      boolean isDefault = "default".equals(item.id);
-                      if (isDefault || item.cardIconRes == 0) {
-                          iconView.setVisibility(GONE);
-                      } else {
-                          iconView.setVisibility(VISIBLE);
-                          Bitmap bmp = BitmapFactory.decodeResource(getResources(), item.cardIconRes);
-                          if (bmp != null) iconView.setImageBitmap(bmp);
-                      }
+                      boolean isPicker = item.mode == 99;
+                      boolean active = getCurrentFontMode() == item.mode;
+                      int accent = Theme.getColor(Theme.key_chats_actionBackground);
+                      if (accent == 0) accent = 0xFF3E8E57;
+
+                      Typeface tf = isPicker ? AndroidUtilities.getCustomFontByMode(99, false) : AndroidUtilities.getCustomFontByMode(item.mode, false);
+                      if (tf == null) tf = Typeface.DEFAULT;
+                      Typeface tfBold = Typeface.create(tf, Typeface.BOLD);
+
+                      aaView.setText(isPicker ? "+" : "Aa");
+                      aaView.setTypeface(tfBold);
+                      aaView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
 
                       titleView.setText(item.title);
-                      titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                      titleView.setTypeface(AndroidUtilities.bold());
+                      titleView.setTypeface(tfBold);
+                      titleView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
 
-                      descView.setText(item.desc);
-                      descView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-                      descView.setTypeface(AndroidUtilities.getTypeface(""));
+                      subView.setText(item.subtitle);
+                      subView.setTypeface(tf);
+                      subView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
 
-                      fontBadge.setText("Шрифт: " + item.fontLabel);
-                      fontBadge.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+                      checkView.setVisibility(active ? VISIBLE : GONE);
+                      checkView.setColorFilter(accent);
 
-                      darkBtn.setText(isDefault ? "Сбросить (Тёмная)" : "Тёмная тема");
-                      darkBtn.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
-                      darkBtn.setBackground(makeThemeButtonBg(9));
-
-                      lightBtn.setText(isDefault ? "Сбросить (Светлая)" : "Светлая тема");
-                      lightBtn.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
-                      lightBtn.setBackground(makeThemeButtonBg(9));
-
-                      GradientDrawable cardBg = new GradientDrawable();
-                      cardBg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                      cardBg.setCornerRadius(AndroidUtilities.dp(14));
-                      setBackground(cardBg);
+                      GradientDrawable bg = new GradientDrawable();
+                      bg.setCornerRadius(AndroidUtilities.dp(14));
+                      if (isPicker) {
+                          bg.setColor(Theme.multAlpha(accent, 0.16f));
+                          bg.setStroke(AndroidUtilities.dp(1.5f), accent);
+                      } else {
+                          bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                          if (active) bg.setStroke(AndroidUtilities.dp(1.5f), accent);
+                      }
+                      setBackground(bg);
                   }
               }
 
               private class ListAdapter extends BaseListAdapter {
                   private final Context ctx;
-                  ListAdapter(Context context) {
-                      super(context);
-                      this.ctx = context;
-                  }
+                  ListAdapter(Context context) { super(context); this.ctx = context; }
 
                   @NonNull
                   @Override
                   public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                      if (viewType == 100) {
-                          FrameLayout wrap = new FrameLayout(ctx);
-                          wrap.setTag(RecyclerListView.TAG_NOT_SECTION);
-                          wrap.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                          wrap.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(5), AndroidUtilities.dp(12), AndroidUtilities.dp(5));
-                          ThemeCardView card = new ThemeCardView(ctx);
-                          wrap.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                          return new RecyclerListView.Holder(wrap);
-                      }
-                      return super.onCreateViewHolder(parent, viewType);
+                      FrameLayout wrap = new FrameLayout(ctx);
+                      wrap.setTag(RecyclerListView.TAG_NOT_SECTION);
+                      wrap.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                      wrap.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(5), AndroidUtilities.dp(12), AndroidUtilities.dp(5));
+                      wrap.addView(new FontCardView(ctx), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                      return new RecyclerListView.Holder(wrap);
                   }
 
                   @Override
                   public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial) {
-                      if (holder.getItemViewType() == 100 && position >= 0 && position < items.length) {
-                          FrameLayout wrap = (FrameLayout) holder.itemView;
-                          ((ThemeCardView) wrap.getChildAt(0)).bind(items[position]);
-                      } else {
-                          super.onBindViewHolder(holder, position, partial);
+                      if (position >= 0 && position < items.length) {
+                          ((FontCardView) ((FrameLayout) holder.itemView).getChildAt(0)).bind(items[position]);
                       }
                   }
 
                   @Override
-                  public int getItemViewType(int position) {
-                      if (position == bottomSpaceRow) return TYPE_SHADOW;
-                      return 100;
-                  }
+                  public int getItemViewType(int position) { return 100; }
               }
           }
           '''
           os.makedirs("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless", exist_ok=True)
           with open("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless/SpaceGramThemesActivity.java", "w", encoding="utf-8") as f:
-              f.write(themes_java)
+              f.write(fonts_java)
 
-          patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java",
-                     lambda s: s.replace("themesLoaded = true;",
-                                         "themesLoaded = true;\n        try { java.io.File sgTf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), \"sg_active_theme.attheme\"); if (sgTf.exists()) { ThemeInfo sgTi = applyThemeFile(sgTf, \"ZetraGram Custom\", null, false); if (sgTi != null) { currentTheme = sgTi; currentNightTheme = sgTi; } } } catch (Throwable ignored) {}"))
-
-          # 5. Экран "О форке"
-          fork_activity_path = "TMessagesProj/src/main/java/app/exteraless/settings/ForkInfoActivity.java"
-          with open(fork_activity_path, "w", encoding="utf-8") as f:
-              f.write('''package app.exteraless.settings;
-
-          import android.content.Context;
-          import android.net.Uri;
-          import android.view.View;
-          import androidx.recyclerview.widget.RecyclerView;
-          import org.telegram.messenger.R;
-          import org.telegram.messenger.browser.Browser;
-          import org.telegram.ui.Cells.TextCell;
-          import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
-          import tw.nekomimi.nekogram.ui.cells.HeaderCell;
-
-          public class ForkInfoActivity extends BaseNekoSettingsActivity {
-              private int baseHeaderRow;
-              private int exteralessRow;
-              private int baseDividerRow;
-
-              private int thanksHeaderRow;
-              private int geminiRow;
-              private int claudeRow;
-              private int chatgptRow;
-              private int thanksDividerRow;
-
-              @Override
-              protected void updateRows() {
-                  super.updateRows();
-                  baseHeaderRow = addRow("baseHeader");
-                  exteralessRow = addRow("exteraless");
-                  baseDividerRow = addRow();
-
-                  thanksHeaderRow = addRow("thanksHeader");
-                  geminiRow = addRow("gemini");
-                  claudeRow = addRow("claude");
-                  chatgptRow = addRow("chatgpt");
-                  thanksDividerRow = addRow();
-              }
-
-              @Override
-              protected String getActionBarTitle() {
-                  return "О форке";
-              }
-
-              @Override
-              protected String getKey() {
-                  return "ZetraGram_fork_info";
-              }
-
-              @Override
-              protected BaseListAdapter createAdapter(Context context) {
-                  return new ListAdapter(context);
-              }
-
-              @Override
-              protected void onItemClick(View view, int position, float x, float y) {
-                  Uri.Builder ub = new Uri.Builder().scheme("https");
-                  if (position == exteralessRow) {
-                      ub.authority(String.join(".", "github", "com")).appendPath("exteraless").appendPath("exteraless");
-                  } else if (position == geminiRow) {
-                      ub.authority(String.join(".", "gemini", "google", "com"));
-                  } else if (position == claudeRow) {
-                      ub.authority(String.join(".", "claude", "ai"));
-                  } else if (position == chatgptRow) {
-                      ub.authority(String.join(".", "chatgpt", "com"));
-                  } else {
-                      return;
-                  }
-                  Browser.openUrl(getParentActivity(), ub.build().toString());
-              }
-
-              private class ListAdapter extends BaseListAdapter {
-                  public ListAdapter(Context context) {
-                      super(context);
-                  }
-
-                  @Override
-                  public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
-                      switch (holder.getItemViewType()) {
-                          case TYPE_HEADER: {
-                              HeaderCell cell = (HeaderCell) holder.itemView;
-                              if (position == baseHeaderRow) {
-                                  cell.setText("Основа клиента");
-                              } else if (position == thanksHeaderRow) {
-                                  cell.setText("Благодарности");
-                              }
-                              break;
-                          }
-                          case TYPE_TEXT: {
-                              TextCell cell = (TextCell) holder.itemView;
-                              if (position == exteralessRow) {
-                                  cell.setTextAndValueAndIcon("exteraless", "GitHub", R.drawable.msg_language, false);
-                              } else if (position == geminiRow) {
-                                  cell.setTextAndValueAndIcon("Gemini", "Google AI", R.drawable.msg_bot, true);
-                              } else if (position == claudeRow) {
-                                  cell.setTextAndValueAndIcon("Claude", "Anthropic", R.drawable.msg_bot, true);
-                              } else if (position == chatgptRow) {
-                                  cell.setTextAndValueAndIcon("ChatGPT", "OpenAI", R.drawable.msg_bot, false);
-                              }
-                              cell.setImageLeft(21);
-                              cell.setOffsetFromImage(71);
-                              break;
-                          }
-                      }
-                  }
-
-                  @Override
-                  public boolean isEnabled(RecyclerView.ViewHolder holder) {
-                      return holder.getItemViewType() == TYPE_TEXT;
-                  }
-
-                  @Override
-                  public int getItemViewType(int position) {
-                      if (position == baseHeaderRow || position == thanksHeaderRow) {
-                          return TYPE_HEADER;
-                      } else if (position == baseDividerRow || position == thanksDividerRow) {
-                          return TYPE_SHADOW;
-                      }
-                      return TYPE_TEXT;
-                  }
-              }
-          }
-          ''')
-
-          # 6. Кнопки "Темы", "О форке", чистый заголовок ZetraGram и уборка остатков exteraless в превью
+          # 5. Меню настроек ("Шрифты" и "О форке"), брендинг и названия 11 иконок
           for root, _, files in os.walk("TMessagesProj/src/main/java"):
               for fn in files:
-                  if fn.endswith((".java", ".kt")):
+                  if fn.endswith((".java", ".kt")) and fn != "ForkInfoActivity.java":
                       p = os.path.join(root, fn)
-                      with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                          content = f.read()
-                      if "SettingsActivity" in fn and ("OpenExtera" in content or "ExteraSettings" in content):
-                          patch_file(p, lambda s: re.sub(r'(?:LocaleController\.|ApplicationLoader\.applicationContext\.)?getString\(R\.string\.(?:OpenExtera|ExteraSettings)\)', '"Настройки ZetraGram"', s))
-                      elif "OpenExtera" in content or "ExteraSettings" in content:
-                          patch_file(p, lambda s: re.sub(r'(?:LocaleController\.|ApplicationLoader\.applicationContext\.)?getString\(R\.string\.(?:OpenExtera|ExteraSettings)\)', '"ZetraGram"', s))
-                      if "OpenExtera" in fn and "Appearance" in fn:
-                          patch_file(p, lambda s: s.replace('"exteraless"', '"ZetraGram"').replace('"Exteraless"', '"ZetraGram"'))
-                      if "OpenExteraSettingsActivity" in fn:
-                          def patch_open_extera(s):
-                              s = s.replace('openByUserName("exteraless"', 'openByUserName("ZetraGram"')
-                              s = s.replace('"@exteraless"', '"@ZetraGram"')
-                              s = s.replace('exteraless/exteraless', 'rowwwex/ZetraGram')
-                              s = s.replace('private int appearanceRow;', 'private int appearanceRow;\n    private int sgThemesRow;')
-                              s = s.replace('private int sourceRow;', 'private int sourceRow;\n    private int forkInfoRow;')
-                              s = s.replace('appearanceRow = addRow("appearance");', 'appearanceRow = addRow("appearance");\n        sgThemesRow = addRow("sg_themes");')
-                              s = s.replace('sourceRow = addRow("source");', 'sourceRow = addRow("source");\n        forkInfoRow = addRow("forkInfo");')                              
-                              s = re.sub(r'\b(designHeaderRow|designerRow|designersRow|designStudioRow|iconsRow|designDividerRow)\s*=\s*addRow\([^)]*\);', r'\1 = -1;', s)
-                              s = s.replace('if (position == generalRow) {',
-                                            'if (position == sgThemesRow) {\n            presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());\n        } else if (position == forkInfoRow) {\n            presentFragment(new app.exteraless.settings.ForkInfoActivity());\n        } else if (position == generalRow) {', 1)
-                              s = re.sub(r'(TextCell\s+cell\s*=\s*\(TextCell\)\s*holder\.itemView;\s*)if\s*\(\s*position\s*==\s*generalRow\s*\)\s*\{',
-                                         r'\1if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Темы", R.drawable.msg_theme, true);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("О форке", R.drawable.msg_info, false);\n                    } else if (position == generalRow) {', s, count=1)
-                              return s
-                          patch_file(p, patch_open_extera)
-                          patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java",
-                     lambda s: s.replace("titleTextView[i].setTypeface(AndroidUtilities.bold());",
-                                         "titleTextView[i].setTypeface(AndroidUtilities.getTypeface(\"fonts/rmedium.ttf\"));"))
+                      patch_file(p, lambda s: re.sub(r'"([^"\n]*)[Ee]xteraless([^"\n]*)"', r'"\1ZetraGram\2"', s)
+                                               .replace('exteraless/exteraless', 'rowwwex/ZetraGram')
+                                               .replace('openByUserName("exteraless"', 'openByUserName("ZetraGram"'))
+                  if "OpenExteraSettingsActivity" in fn:
+                      def patch_prefs(s):
+                          s = s.replace('private int appearanceRow;', 'private int appearanceRow;\n    private int sgThemesRow;')
+                          s = s.replace('private int sourceRow;', 'private int sourceRow;\n    private int forkInfoRow;')
+                          s = s.replace('appearanceRow = addRow("appearance");', 'appearanceRow = addRow("appearance");\n        sgThemesRow = addRow("sg_themes");')
+                          s = s.replace('sourceRow = addRow("source");', 'sourceRow = addRow("source");\n        forkInfoRow = addRow("forkInfo");')
+                          s = re.sub(r'\b(designHeaderRow|designerRow|designersRow|designStudioRow|iconsRow|designDividerRow)\s*=\s*addRow\([^)]*\);', r'\1 = -1;', s)
+                          s = s.replace('if (position == generalRow) {', 'if (position == sgThemesRow) {\n            presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());\n        } else if (position == forkInfoRow) {\n            presentFragment(new app.exteraless.settings.ForkInfoActivity());\n        } else if (position == generalRow) {', 1)
+                          s = re.sub(r'(TextCell\s+cell\s*=\s*\(TextCell\)\s*holder\.itemView;\s*)if\s*\(\s*position\s*==\s*generalRow\s*\)\s*\{',
+                                     r'\1if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Шрифты", R.drawable.msg_theme, true);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("О форке", R.drawable.msg_info, false);\n                    } else if (position == generalRow) {', s, count=1)
+                          return s
+                      patch_file(os.path.join(root, fn), patch_prefs)
+
+          icon_names = {
+              "Exteraless": "ZetraGram", "Blueprint": "Neon Rose", "Red": "Nothing",
+              "Nya": "Deep Cobalt", "Ayu": "Cyber Violet", "Quack": "Sunset",
+              "Go": "Plasma", "Hand": "Emerald", "Mono": "Azure",
+              "Nothing": "Mint Pulse", "Plus": "Light",
+          }
           for root, _, files in os.walk("TMessagesProj/src/main/res"):
               for fn in files:
                   if fn.startswith("strings") and fn.endswith(".xml"):
-                      patch_file(os.path.join(root, fn), lambda s: s.replace(">exteraless<", ">ZetraGram<").replace(">Exteraless<", ">ZetraGram<"))
-                      
-          # 7. Названия иконок
-          icon_names = {
-              "Exteraless": "ZetraGram",
-              "Blueprint": "Glitch",
-              "Red": "Cyan Orbit",
-              "Nya": "Mint Pulse",
-              "Ayu": "Forest",
-              "Quack": "Jade",
-              "Go": "Sunset",
-              "Hand": "BSOD",
-              "Mono": "Cyber",
-              "Nothing": "Nothing",
-              "Plus": "Light",
-          }
-          for old_n, new_n in icon_names.items():
-              for root, _, files in os.walk("TMessagesProj/src/main/res"):
-                  for fn in files:
-                      if fn.startswith("strings") and fn.endswith(".xml"):
-                          p = os.path.join(root, fn)
+                      p = os.path.join(root, fn)
+                      patch_file(p, lambda s: s.replace(">exteraless<", ">ZetraGram<").replace(">Exteraless<", ">ZetraGram<"))
+                      for old_n, new_n in icon_names.items():
                           patch_file(p, lambda s, o=old_n, n=new_n: re.sub(rf'(name="AppIcon{o}"[^>]*>)[^<]+<', rf'\g<1>{n}<', s))
-          EOF
+          EOF 
+      
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/* /opt/ghc
+          df -h
 
-      - name: Modify Gradle JVM Args
-        run: |
-          MEMORY_KB=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
-          MEMORY_GB=$((MEMORY_KB / 1024 / 1024))
-          if [ $MEMORY_GB -ge 12 ]; then
-            sed -i '/^org\.gradle\.jvmargs=/d' gradle.properties
-            echo "org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=2G -XX:+UseParallelGC -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8" >> gradle.properties
-          fi
-      - name: Restore signing key
+      - name: Build APK (arm64-v8a)
         env:
-          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
-        run: |
-          if [ -n "$RELEASE_KEYSTORE" ]; then
-            echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
-          fi
-      - name: Release Build
-        env:
-          COMMIT_ID: ${{ github.sha }}
           NATIVE_TARGET: arm64-v8a
+          JAVA_TOOL_OPTIONS: "-Xmx6g -XX:+UseParallelGC"
         run: |
-          export BUILD_TIMESTAMP=$(date +%s)
-          echo "build_timestamp=$BUILD_TIMESTAMP" >> "$GITHUB_OUTPUT"
-          ./gradlew TMessagesProj:assembleRelease -x uploadCrashlyticsMappingFileRelease -PBUILD_COMMIT_ID="$COMMIT_ID" -PBUILD_TIMESTAMP="$BUILD_TIMESTAMP"
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:assembleRelease --no-daemon --stacktrace
+
       - name: Upload arm64-v8a Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ZetraGram-v0.3
-          path: |
-            TMessagesProj/build/outputs/apk/release/*.apk
+          name: ZetraGram-arm64-v8a
+          path: TMessagesProj/build/outputs/apk/release/*.apk
+          if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: ${{ inputs.publish }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
-          TAG="v13.3.1-$SHORT"
-          APK_FILE=$(ls TMessagesProj/build/outputs/apk/release/*.apk | head -n 1)
-          cp "$APK_FILE" "ZetraGram-arm64-v8a.apk"
-          gh release create "$TAG" "ZetraGram-arm64-v8a.apk" \
-            --target "$GITHUB_SHA" \
-            --title "ZetraGram v0.3 ($SHORT)" \
-            --notes "ZetraGram v0.3 (13.3.1) arm64-v8a release"
+        if: ${{ github.event.inputs.publish == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3-${{ github.run_number }}
+          name: ZetraGram v0.3 (Build #${{ github.run_number }})
+          files: TMessagesProj/build/outputs/apk/release/*.apk
+          generate_release_notes: true
