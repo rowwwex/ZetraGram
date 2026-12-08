@@ -253,3 +253,171 @@ public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
             act.startActivityForResult(intent, REQ_PICK_FONT);
         } catch (Throwable ignored) {}
     }
+@Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PICK_FONT && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            installFontFromUri(data.getData());
+        }
+    }
+
+    private void installFontFromUri(Uri uri) {
+        Context ctx = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext : getParentActivity();
+        if (ctx == null) return;
+        File outFile = new File(ctx.getFilesDir(), "zg_custom_font.ttf");
+        File tmpFile = new File(ctx.getFilesDir(), "zg_tmp_import");
+        try (InputStream is = ctx.getContentResolver().openInputStream(uri);
+             FileOutputStream fos = new FileOutputStream(tmpFile)) {
+            if (is == null) return;
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+        } catch (Throwable e) {
+            return;
+        }
+        boolean extracted = false;
+        try (ZipInputStream zis = new ZipInputStream(new java.io.FileInputStream(tmpFile))) {
+            ZipEntry ze;
+            while ((ze = zis.getNextEntry()) != null) {
+                String name = ze.getName().toLowerCase();
+                if (!ze.isDirectory() && (name.endsWith(".ttf") || name.endsWith(".otf")) && !name.contains("__macosx")) {
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                    }
+                    extracted = true;
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (!extracted) {
+            tmpFile.renameTo(outFile);
+        } else {
+            tmpFile.delete();
+        }
+        try {
+            Typeface test = Typeface.createFromFile(outFile);
+            if (test != null) {
+                applyFontMode(99);
+                BulletinFactory.of(this).createSuccessBulletin("Шрифт применён").show();
+            }
+        } catch (Throwable e) {
+            BulletinFactory.of(this).createErrorBulletin("Неверный файл шрифта").show();
+        }
+    }
+
+    private class FontCardView extends LinearLayout {
+        private final TextView aaView;
+        private final TextView titleView;
+        private final TextView subView;
+        private final ImageView checkView;
+        private FontItem currentItem;
+
+        FontCardView(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+
+            aaView = new TextView(context);
+            aaView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+            aaView.setGravity(Gravity.CENTER);
+            addView(aaView, LayoutHelper.createLinear(44, 44, 0, 0, 14, 0));
+
+            LinearLayout col = new LinearLayout(context);
+            col.setOrientation(VERTICAL);
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            subView = new TextView(context);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subView.setSingleLine(true);
+            subView.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(subView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+
+            addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1.0f));
+
+            checkView = new ImageView(context);
+            checkView.setImageResource(R.drawable.msg_check_s);
+            addView(checkView, LayoutHelper.createLinear(24, 24, 8, 0, 0, 0));
+
+            setOnClickListener(v -> {
+                if (currentItem == null) return;
+                if (currentItem.mode == 99) openFontPicker();
+                else applyFontMode(currentItem.mode);
+            });
+        }
+
+        void bind(FontItem item) {
+            this.currentItem = item;
+            boolean isPicker = item.mode == 99;
+            boolean active = getCurrentFontMode() == item.mode;
+            int accent = Theme.getColor(Theme.key_chats_actionBackground);
+            if (accent == 0) accent = 0xFF3E8E57;
+
+            Typeface tf = isPicker ? AndroidUtilities.getCustomFontByMode(99, false) : AndroidUtilities.getCustomFontByMode(item.mode, false);
+            if (tf == null) tf = Typeface.DEFAULT;
+            Typeface tfBold = Typeface.create(tf, Typeface.BOLD);
+
+            aaView.setText(isPicker ? "+" : "Aa");
+            aaView.setTypeface(tfBold);
+            aaView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+
+            titleView.setText(item.title);
+            titleView.setTypeface(tfBold);
+            titleView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+
+            subView.setText(item.subtitle);
+            subView.setTypeface(tf);
+            subView.setTextColor(isPicker ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+
+            checkView.setVisibility(active ? VISIBLE : GONE);
+            checkView.setColorFilter(accent);
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(AndroidUtilities.dp(14));
+            if (isPicker) {
+                bg.setColor(Theme.multAlpha(accent, 0.16f));
+                bg.setStroke(AndroidUtilities.dp(1.5f), accent);
+            } else {
+                bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                if (active) bg.setStroke(AndroidUtilities.dp(1.5f), accent);
+            }
+            setBackground(bg);
+        }
+    }
+
+    private class ListAdapter extends BaseListAdapter {
+        private final Context ctx;
+        ListAdapter(Context context) { super(context); this.ctx = context; }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            FrameLayout wrap = new FrameLayout(ctx);
+            wrap.setTag(RecyclerListView.TAG_NOT_SECTION);
+            wrap.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            wrap.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(5), AndroidUtilities.dp(12), AndroidUtilities.dp(5));
+            wrap.addView(new FontCardView(ctx), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            return new RecyclerListView.Holder(wrap);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial) {
+            if (position >= 0 && position < items.length) {
+                ((FontCardView) ((FrameLayout) holder.itemView).getChildAt(0)).bind(items[position]);
+            }
+        }
+
+        @Override
+        public int getItemViewType(int position) { return 100; }
+    }
+}
+'''
+    os.makedirs("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless", exist_ok=True)
+    with open("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless/SpaceGramThemesActivity.java", "w", encoding="utf-8") as f:
+        f.write(fonts_java)
