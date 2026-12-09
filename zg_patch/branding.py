@@ -46,13 +46,12 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        Uri.Builder ub = new Uri.Builder().scheme("https");
-        if (position == exteralessRow) ub.authority("github.com").appendPath("exteraless").appendPath("exteraless");
-        else if (position == geminiRow) ub.authority("https://google.com");
-        else if (position == claudeRow) ub.authority("claude.ai");
-        else if (position == chatgptRow) ub.authority("chatgpt.com");
-        else return;
-        Browser.openUrl(getParentActivity(), ub.build().toString());
+        String url = null;
+        if (position == exteralessRow) url = "https://github.com";
+        else if (position == geminiRow) url = "https://google.com";
+        else if (position == claudeRow) url = "https://claude.ai";
+        else if (position == chatgptRow) url = "https://chatgpt.com";
+        if (url != null) Browser.openUrl(getParentActivity(), url);
     }
 
     private class ListAdapter extends BaseListAdapter {
@@ -86,13 +85,18 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {
     with open("TMessagesProj/src/main/java/app/exteraless/settings/ForkInfoActivity.java", "w", encoding="utf-8") as f:
         f.write(fork_java)
 
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
+               lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s))
+
     for root, _, files in os.walk("TMessagesProj/src/main/java"):
         for fn in files:
             if fn.endswith((".java", ".kt")) and fn != "ForkInfoActivity.java":
                 p = os.path.join(root, fn)
-                patch_file(p, lambda s: re.sub(r'"([^"\n]*)[Ee]xteraless([^"\n]*)"', r'"\1ZetraGram\2"', s)
-                                         .replace('exteraless/exteraless', 'rowwwex/ZetraGram')
-                                         .replace('openByUserName("exteraless"', 'openByUserName("ZetraGram"'))
+                patch_file(p, lambda s: s.replace('exteraless/exteraless', 'rowwwex/ZetraGram')
+                                         .replace('exteraless/ZetraGram', 'rowwwex/ZetraGram')
+                                         .replace('openByUserName("exteraless"', 'openByUserName("ZetraGram"')
+                                         .replace('"exteraless"', '"ZetraGram"')
+                                         .replace('"Exteraless"', '"ZetraGram"'))
             if "OpenExteraSettingsActivity" in fn:
                 def patch_prefs(s):
                     s = s.replace('private int appearanceRow;', 'private int appearanceRow;\n    private int sgThemesRow;')
