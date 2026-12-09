@@ -14,23 +14,25 @@ def patch_file(path, fn):
 def apply():
     fonts_dir = "TMessagesProj/src/main/assets/fonts"
     os.makedirs(fonts_dir, exist_ok=True)
-    gfonts_base = "https://googleapis.com"
-    for fname, query in [
-        ("sg_euclid.ttf",    "Montserrat:wght@500&subset=cyrillic"),
-        ("sg_inter.ttf",     "Inter:wght@500&subset=cyrillic"),
-        ("sg_thin.ttf",      "Raleway:wght@300&subset=cyrillic"),
-        ("sg_serif.ttf",     "Lora:wght@500&subset=cyrillic"),
-        ("sg_jetbrains.ttf", "JetBrains+Mono:wght@500&subset=cyrillic"),
-        ("sg_script.ttf",    "Caveat:wght@500&subset=cyrillic"),
-    ]:
+    gh_raw = "https://githubusercontent.com"
+    font_sources = [
+        ("sg_euclid.ttf",    gh_raw + "montserrat/Montserrat%5Bwght%5D.ttf"),
+        ("sg_inter.ttf",     gh_raw + "inter/Inter%5Bopsz%2Cwght%5D.ttf"),
+        ("sg_thin.ttf",      gh_raw + "raleway/Raleway%5Bwght%5D.ttf"),
+        ("sg_serif.ttf",     gh_raw + "lora/Lora%5Bwght%5D.ttf"),
+        ("sg_jetbrains.ttf", gh_raw + "jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"),
+        ("sg_script.ttf",    gh_raw + "caveat/Caveat%5Bwght%5D.ttf"),
+    ]
+    for fname, url in font_sources:
+        dest = os.path.join(fonts_dir, fname)
         try:
-            req = urllib.request.Request(gfonts_base + query, headers={"User-Agent": "Android 4.0"})
-            css = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
-            m = re.search(r'(https://[^)\s]+\.ttf)', css)
-            if m:
-                urllib.request.urlretrieve(m.group(1), os.path.join(fonts_dir, fname))
-        except Exception:
-            pass
+            urllib.request.urlretrieve(url, dest)
+            if os.path.exists(dest) and os.path.getsize(dest) > 10000:
+                print("Font OK:", fname, os.path.getsize(dest))
+            elif os.path.exists(dest):
+                os.remove(dest)
+        except Exception as e:
+            print("Font fail:", fname, e)
 
     def patch_typeface(s):
         helper_code = '''
@@ -112,7 +114,7 @@ def apply():
             return null;
         }
     }
-
+'''
     private static Typeface getCustomFont(boolean bold) {
         if (ApplicationLoader.applicationContext == null) return null;
         int mode = ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0);
@@ -209,13 +211,13 @@ public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
     }
 
     private final FontItem[] items = new FontItem[] {
-        new FontItem(0,  "Системный",       "Съешь же ещё этих мягких булок..."),
-        new FontItem(1,  "Euclid Circular", "Съешь же ещё этих мягких булок..."),
-        new FontItem(2,  "Inter",           "Съешь же ещё этих мягких булок..."),
-        new FontItem(3,  "Тонкий",          "Съешь же ещё этих мягких булок..."),
-        new FontItem(4,  "С засечками",     "Съешь же ещё этих мягких булок..."),
-        new FontItem(5,  "Моноширинный",    "Съешь же ещё этих мягких булок..."),
-        new FontItem(6,  "Рукописный",      "Съешь же ещё этих мягких булок..."),
+        new FontItem(0,  "Системный",       "Стандартный шрифт системы"),
+        new FontItem(1,  "Euclid Circular", "Ровная современная геометрия"),
+        new FontItem(2,  "Inter",           "Строгий минимализм и чёткость"),
+        new FontItem(3,  "Тонкий",          "Лёгкий и воздушный тонкий шрифт"),
+        new FontItem(4,  "С засечками",     "Классический книжный стиль с засечками"),
+        new FontItem(5,  "Моноширинный",    "Одинаковая ширина всех букв и цифр"),
+        new FontItem(6,  "Рукописный",      "Живой аккуратный рукописный стиль"),
         new FontItem(99, "Выбрать .ttf, .otf или .zip", "Свой файл шрифта из памяти"),
     };
 
@@ -223,7 +225,6 @@ public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
     @Override protected void updateRows() { rowCount = items.length; }
     @Override protected BaseListAdapter createAdapter(Context context) { return new ListAdapter(context); }
     @Override protected void onItemClick(View view, int position, float x, float y) {}
-
     private int getCurrentFontMode() {
         Context ctx = ApplicationLoader.applicationContext;
         return ctx != null ? ctx.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0) : 0;
@@ -253,7 +254,8 @@ public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
             act.startActivityForResult(intent, REQ_PICK_FONT);
         } catch (Throwable ignored) {}
     }
-@Override
+
+    @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_PICK_FONT && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
             installFontFromUri(data.getData());
