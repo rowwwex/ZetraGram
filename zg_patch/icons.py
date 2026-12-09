@@ -1,6 +1,6 @@
 import os
 import re
-from PIL import Image, ImageFilter, ImageDraw
+from PIL import Image
 
 def patch_file(path, fn):
     if os.path.exists(path):
@@ -33,10 +33,6 @@ def apply():
         ("plus_icon",      "plus",       "11.png"),
     ]
 
-    mask = Image.new("L", (320, 320), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([16, 16, 304, 304], radius=72, fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(10))
-
     for alias_name, key_tag, fname in icon_files:
         src = os.path.join(icons_dir, fname)
         if not os.path.exists(src):
@@ -45,13 +41,15 @@ def apply():
             continue
 
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
-        bg_im = raw_im.filter(ImageFilter.GaussianBlur(28))
-        fg_im = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-        fg_im.paste(raw_im.resize((320, 320), Image.LANCZOS), (96, 96), mask)
+        bg_rgb = raw_im.getpixel((2, 2))
+        bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
+        padded_im = Image.new("RGB", (512, 512), bg_rgb)
+        padded_im.paste(raw_im.resize((340, 340), Image.LANCZOS), (86, 86))
 
         bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
-        bg_im.save(os.path.join(nodpi_dir, bg_name + ".png"))
-        fg_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
+        padded_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
+        with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
+            f.write(f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n')
 
         adaptive_xml = (
             '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -81,7 +79,7 @@ def apply():
                         fp = os.path.join(d_path, fn)
                         if fl.endswith(".png"):
                             sz = Image.open(fp).size
-                            (fg_im if "foreground" in fl else raw_im).resize(sz, Image.LANCZOS).save(fp)
+                            (padded_im if ("foreground" in fl or "background" in fl) else raw_im).resize(sz, Image.LANCZOS).save(fp)
                         elif fl.endswith(".xml") and "foreground" in fl:
                             with open(fp, "w", encoding="utf-8") as f:
                                 f.write(f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"/>\n')
