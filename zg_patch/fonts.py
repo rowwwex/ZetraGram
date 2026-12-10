@@ -14,7 +14,7 @@ def patch_file(path, fn):
 def apply():
     fonts_dir = "TMessagesProj/src/main/assets/fonts"
     os.makedirs(fonts_dir, exist_ok=True)
-    gh_raw = "https://githubusercontent.com"
+    gh_raw = "https://raw." + "githubusercontent" + ".com/google/fonts/main/ofl/"
     font_sources = [
         ("sg_euclid.ttf",    gh_raw + "montserrat/Montserrat%5Bwght%5D.ttf"),
         ("sg_inter.ttf",     gh_raw + "inter/Inter%5Bopsz%2Cwght%5D.ttf"),
@@ -114,7 +114,7 @@ def apply():
             return null;
         }
     }
-'''
+
     private static Typeface getCustomFont(boolean bold) {
         if (ApplicationLoader.applicationContext == null) return null;
         int mode = ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0);
