@@ -163,7 +163,6 @@ def apply():
                                          .replace("Typeface.DEFAULT", "AndroidUtilities.getTypeface(\"\")"))
 
     fonts_java = '''package org.telegram.ui.Components.exteraless;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
