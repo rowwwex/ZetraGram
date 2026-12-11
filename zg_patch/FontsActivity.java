@@ -49,11 +49,13 @@ public class SpaceGramThemesActivity extends BaseNekoSettingsActivity {
     private final FontItem[] items = new FontItem[] {
         new FontItem(0,  "Системный",       "Стандартный шрифт системы"),
         new FontItem(1,  "Euclid Circular", "Ровная современная геометрия"),
-        new FontItem(2,  "Inter",           "Строгий минимализм и чёткость"),
-        new FontItem(3,  "Тонкий",          "Лёгкий и воздушный тонкий шрифт"),
-        new FontItem(4,  "С засечками",     "Классический книжный стиль с засечками"),
-        new FontItem(5,  "Моноширинный",    "Одинаковая ширина всех букв и цифр"),
-        new FontItem(6,  "Рукописный",      "Живой аккуратный рукописный стиль"),
+        new FontItem(2,  "Arial Rounded",   "Мягкий округлый шрифт без углов"),
+        new FontItem(3,  "Geoform Heavy",   "Массивный геометрический жирный"),
+        new FontItem(4,  "Inter",           "Строгий минимализм и чёткость"),
+        new FontItem(5,  "Тонкий",          "Лёгкий и воздушный тонкий шрифт"),
+        new FontItem(6,  "С засечками",     "Классический книжный стиль с засечками"),
+        new FontItem(7,  "Моноширинный",    "Одинаковая ширина всех букв и цифр"),
+        new FontItem(8,  "Рукописный",      "Живой аккуратный рукописный стиль"),
         new FontItem(99, "Выбрать .ttf, .otf или .zip", "Свой файл шрифта из памяти"),
     };
 
