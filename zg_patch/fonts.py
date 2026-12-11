@@ -105,7 +105,7 @@ def apply():
                 java.io.File cf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "zg_custom_font.ttf");
                 if (cf.exists() && cf.length() > 0) base = Typeface.createFromFile(cf);
             } else {
-                String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_inter.ttf" : ...);
+                String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_rounded.ttf" : (mode == 3 ? "sg_geoform.ttf" : (mode == 4 ? "sg_inter.ttf" : (mode == 5 ? "sg_thin.ttf" : (mode == 6 ? "sg_serif.ttf" : (mode == 7 ? "sg_jetbrains.ttf" : "sg_script.ttf"))))));
                 base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/" + file);
             }
             if (base == null) return null;
