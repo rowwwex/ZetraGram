@@ -14,25 +14,25 @@ def patch_file(path, fn):
 def apply():
     fonts_dir = "TMessagesProj/src/main/assets/fonts"
     os.makedirs(fonts_dir, exist_ok=True)
+    for dst_name, src_name in [("sg_euclid.ttf", "euclid.ttf"), ("sg_rounded.ttf", "rounded.ttf"), ("sg_geoform.ttf", "geoform.ttf")]:
+        sp = os.path.join("TMessagesProj/src/main/assets/zg_fonts", src_name)
+        if os.path.exists(sp):
+            with open(sp, "rb") as f1, open(os.path.join(fonts_dir, dst_name), "wb") as f2:
+                f2.write(f1.read())
+
     gh_raw = "https://raw." + "githubusercontent" + ".com/google/fonts/main/ofl/"
-    font_sources = [
-        ("sg_euclid.ttf",    gh_raw + "montserrat/static/Montserrat-Medium.ttf"),
+    for fname, url in [
         ("sg_inter.ttf",     gh_raw + "inter/static/Inter_18pt-Medium.ttf"),
         ("sg_thin.ttf",      gh_raw + "raleway/static/Raleway-Light.ttf"),
         ("sg_serif.ttf",     gh_raw + "lora/static/Lora-Medium.ttf"),
         ("sg_jetbrains.ttf", gh_raw + "jetbrainsmono/static/JetBrainsMono-Medium.ttf"),
         ("sg_script.ttf",    gh_raw + "caveat/static/Caveat-Medium.ttf"),
-    ]
-    for fname, url in font_sources:
+    ]:
         dest = os.path.join(fonts_dir, fname)
         try:
             urllib.request.urlretrieve(url, dest)
-            if os.path.exists(dest) and os.path.getsize(dest) > 10000:
-                print("Font OK:", fname, os.path.getsize(dest))
-            elif os.path.exists(dest):
-                os.remove(dest)
-        except Exception as e:
-            print("Font fail:", fname, e)
+        except Exception:
+            pass
 
     def patch_typeface(s):
         helper_code = '''
@@ -105,7 +105,7 @@ def apply():
                 java.io.File cf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "zg_custom_font.ttf");
                 if (cf.exists() && cf.length() > 0) base = Typeface.createFromFile(cf);
             } else {
-                String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_inter.ttf" : (mode == 3 ? "sg_thin.ttf" : (mode == 4 ? "sg_serif.ttf" : (mode == 5 ? "sg_jetbrains.ttf" : "sg_script.ttf"))));
+                String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_inter.ttf" : ...);
                 base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/" + file);
             }
             if (base == null) return null;
