@@ -16,12 +16,12 @@ def apply():
     os.makedirs(fonts_dir, exist_ok=True)
     gh_raw = "https://raw." + "githubusercontent" + ".com/google/fonts/main/ofl/"
     font_sources = [
-        ("sg_euclid.ttf",    gh_raw + "montserrat/Montserrat%5Bwght%5D.ttf"),
-        ("sg_inter.ttf",     gh_raw + "inter/Inter%5Bopsz%2Cwght%5D.ttf"),
-        ("sg_thin.ttf",      gh_raw + "raleway/Raleway%5Bwght%5D.ttf"),
-        ("sg_serif.ttf",     gh_raw + "lora/Lora%5Bwght%5D.ttf"),
-        ("sg_jetbrains.ttf", gh_raw + "jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"),
-        ("sg_script.ttf",    gh_raw + "caveat/Caveat%5Bwght%5D.ttf"),
+        ("sg_euclid.ttf",    gh_raw + "montserrat/static/Montserrat-Medium.ttf"),
+        ("sg_inter.ttf",     gh_raw + "inter/static/Inter_18pt-Medium.ttf"),
+        ("sg_thin.ttf",      gh_raw + "raleway/static/Raleway-Light.ttf"),
+        ("sg_serif.ttf",     gh_raw + "lora/static/Lora-Medium.ttf"),
+        ("sg_jetbrains.ttf", gh_raw + "jetbrainsmono/static/JetBrainsMono-Medium.ttf"),
+        ("sg_script.ttf",    gh_raw + "caveat/static/Caveat-Medium.ttf"),
     ]
     for fname, url in font_sources:
         dest = os.path.join(fonts_dir, fname)
