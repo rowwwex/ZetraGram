@@ -44,8 +44,8 @@ def apply():
         bg_rgb = raw_im.getpixel((2, 2))
         bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
         padded_im = Image.new("RGB", (512, 512), bg_rgb)
-        padded_im.paste(raw_im.resize((340, 340), Image.LANCZOS), (86, 86))
-
+        padded_im.paste(raw_im.resize((300, 300), Image.LANCZOS), (106, 106))
+        
         bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
         padded_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
         with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
