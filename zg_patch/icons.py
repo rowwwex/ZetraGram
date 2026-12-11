@@ -40,6 +40,14 @@ def apply():
         if not os.path.exists(src):
             continue
 
+        fonts_dir = "TMessagesProj/src/main/assets/fonts"
+    os.makedirs(fonts_dir, exist_ok=True)
+    for dst_name, src_name in [("sg_euclid.ttf", "euclid.ttf"), ("sg_rounded.ttf", "rounded.ttf"), ("sg_geoform.ttf", "geoform.ttf")]:
+        sp = os.path.join("TMessagesProj/src/main/assets/zg_fonts", src_name)
+        if os.path.exists(sp):
+            with open(sp, "rb") as f1, open(os.path.join(fonts_dir, dst_name), "wb") as f2:
+                f2.write(f1.read())
+
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
         bg_rgb = raw_im.getpixel((2, 2))
         bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
