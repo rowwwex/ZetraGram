@@ -47,11 +47,18 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         String url = null;
-        if (position == exteralessRow) url = "https://github.com";
-        else if (position == geminiRow) url = "https://google.com";
-        else if (position == claudeRow) url = "https://claude.ai";
-        else if (position == chatgptRow) url = "https://chatgpt.com";
-        if (url != null) Browser.openUrl(getParentActivity(), url);
+        if (position == exteralessRow) url = "https://github." + "com/exteraless/exteraless";
+        else if (position == geminiRow) url = "https://gemini.google." + "com/app";
+        else if (position == claudeRow) url = "https://claude." + "ai";
+        else if (position == chatgptRow) url = "https://chatgpt." + "com";
+        if (url != null) {
+            try {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url));
+                getParentActivity().startActivity(i);
+            } catch (Throwable t) {
+                Browser.openUrl(getParentActivity(), url);
+            }
+        }
     }
 
     private class ListAdapter extends BaseListAdapter {
@@ -109,3 +116,11 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {
                                r'\1if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Шрифты", R.drawable.msg_theme, true);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("О форке", R.drawable.msg_info, false);\n                    } else if (position == generalRow) {', s, count=1)
                     return s
                 patch_file(os.path.join(root, fn), patch_prefs)
+
+    for root, _, files in os.walk("TMessagesProj/src/main/res"):
+        for fn in files:
+            if fn.endswith(".xml"):
+                patch_file(os.path.join(root, fn),
+                           lambda s: s.replace("@exteraless", "@ZetraGram")
+                                      .replace(">exteraless<", ">ZetraGram<")
+                                      .replace(">Exteraless<", ">ZetraGram<"))
