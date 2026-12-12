@@ -124,3 +124,12 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {
                            lambda s: s.replace("@exteraless", "@ZetraGram")
                                       .replace(">exteraless<", ">ZetraGram<")
                                       .replace(">Exteraless<", ">ZetraGram<"))
+    for root, _, files in os.walk("TMessagesProj/src/main/java/app/exteraless"):
+        for fn in files:
+            if fn.endswith((".java", ".kt")) and fn != "ForkInfoActivity.java":
+                patch_file(os.path.join(root, fn),
+                           lambda s: s.replace("@exteraless", "@ZetraGram")
+                                      .replace("exteraless", "ZetraGram")
+                                      .replace("Exteraless", "ZetraGram")
+                                      .replace("package app.ZetraGram", "package app.exteraless")
+                                      .replace("import app.ZetraGram", "import app.exteraless"))
