@@ -13,11 +13,10 @@ def patch_file(path, fn):
 
 def apply():
     icons_dir = "TMessagesProj/src/main/assets/zg_icons"
-    fallback = "TMessagesProj/src/main/assets/zg_base.png"
     res_dir = "TMessagesProj/src/main/res"
     nodpi_dir = os.path.join(res_dir, "drawable-nodpi")
     os.makedirs(nodpi_dir, exist_ok=True)
-    ns_android = "http://android.com"
+    ns_android = "http://schemas." + "android" + ".com/apk/res/android"
 
     icon_files = [
         ("ic_launcher",    "exteraless", "1.png"),
@@ -36,24 +35,15 @@ def apply():
     for alias_name, key_tag, fname in icon_files:
         src = os.path.join(icons_dir, fname)
         if not os.path.exists(src):
-            src = fallback
-        if not os.path.exists(src):
+            print("MISSING ICON:", src)
             continue
-
-        fonts_dir = "TMessagesProj/src/main/assets/fonts"
-    os.makedirs(fonts_dir, exist_ok=True)
-    for dst_name, src_name in [("sg_euclid.ttf", "euclid.ttf"), ("sg_rounded.ttf", "rounded.ttf"), ("sg_geoform.ttf", "geoform.ttf")]:
-        sp = os.path.join("TMessagesProj/src/main/assets/zg_fonts", src_name)
-        if os.path.exists(sp):
-            with open(sp, "rb") as f1, open(os.path.join(fonts_dir, dst_name), "wb") as f2:
-                f2.write(f1.read())
 
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
         bg_rgb = raw_im.getpixel((2, 2))
         bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
         padded_im = Image.new("RGB", (512, 512), bg_rgb)
         padded_im.paste(raw_im.resize((300, 300), Image.LANCZOS), (106, 106))
-        
+
         bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
         padded_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
         with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
@@ -88,9 +78,8 @@ def apply():
                         if fl.endswith(".png"):
                             sz = Image.open(fp).size
                             (padded_im if ("foreground" in fl or "background" in fl) else raw_im).resize(sz, Image.LANCZOS).save(fp)
-                        elif fl.endswith(".xml") and "foreground" in fl:
-                            with open(fp, "w", encoding="utf-8") as f:
-                                f.write(f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"/>\n')
+                        elif fl.endswith(".xml") and ("foreground" in fl or "background" in fl):
+                            os.remove(fp)
 
     icon_names = {
         "Exteraless": "ZetraGram", "Blueprint": "Neon Rose", "Red": "Nothing",
