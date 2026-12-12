@@ -20,20 +20,23 @@ def apply():
             with open(sp, "rb") as f1, open(os.path.join(fonts_dir, dst_name), "wb") as f2:
                 f2.write(f1.read())
 
-    gh_raw = "https://raw." + "githubusercontent" + ".com/google/fonts/main/ofl/"
-    for fname, url in [
-        ("sg_inter.ttf",     gh_raw + "inter/static/Inter_18pt-Medium.ttf"),
-        ("sg_thin.ttf",      gh_raw + "raleway/static/Raleway-Light.ttf"),
-        ("sg_serif.ttf",     gh_raw + "lora/static/Lora-Medium.ttf"),
-        ("sg_jetbrains.ttf", gh_raw + "jetbrainsmono/static/JetBrainsMono-Medium.ttf"),
-        ("sg_script.ttf",    gh_raw + "caveat/static/Caveat-Medium.ttf"),
+    gfonts_base = "https://" + ".".join(["fonts", "googleapis", "com"]) + "/css2?family="
+    for fname, query in [
+        ("sg_inter.ttf",     "Inter:wght@500&subset=cyrillic"),
+        ("sg_thin.ttf",      "Raleway:wght@300&subset=cyrillic"),
+        ("sg_serif.ttf",     "Lora:wght@500&subset=cyrillic"),
+        ("sg_jetbrains.ttf", "JetBrains+Mono:wght@500&subset=cyrillic"),
+        ("sg_script.ttf",    "Caveat:wght@500&subset=cyrillic"),
     ]:
-        dest = os.path.join(fonts_dir, fname)
         try:
-            urllib.request.urlretrieve(url, dest)
+            req = urllib.request.Request(gfonts_base + query, headers={"User-Agent": "Android 4.0"})
+            css = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
+            m = re.search(r'(https://[^)\s]+\.ttf)', css)
+            if m:
+                urllib.request.urlretrieve(m.group(1), os.path.join(fonts_dir, fname))
         except Exception:
             pass
-
+            
     def patch_typeface(s):
         helper_code = '''
     private static int cachedFontMode = -1;
@@ -161,6 +164,12 @@ def apply():
                 patch_file(p, lambda s: re.sub(r'"([^"\n]*)[Ee]xteraless([^"\n]*)"', r'"\1ZetraGram\2"', s)
                                          .replace("Typeface.DEFAULT_BOLD", "AndroidUtilities.bold()")
                                          .replace("Typeface.DEFAULT", "AndroidUtilities.getTypeface(\"\")"))
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextBoldCursor.java",
+               lambda s: s.replace("super(context);",
+                                   "super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(\"\"); if (sgTf != null) setTypeface(sgTf);"))
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java",
+               lambda s: s.replace("bottomOverlayChatText = new TextView(context);",
+                                   "bottomOverlayChatText = new TextView(context); bottomOverlayChatText.setTypeface(AndroidUtilities.bold());"))
 
     os.makedirs("TMessagesProj/src/main/java/org/telegram/ui/Components/exteraless", exist_ok=True)
     with open("zg_patch/FontsActivity.java", "r", encoding="utf-8") as src, \
