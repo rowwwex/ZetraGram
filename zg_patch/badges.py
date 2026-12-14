@@ -13,43 +13,22 @@ def patch_file(path, fn):
                 f.write(new_txt)
 
 def generate_badge_icons():
-    out_dir = "TMessagesProj/src/main/res/drawable-nodpi"
-    os.makedirs(out_dir, exist_ok=True)
-    specs = [
-        ("zg_badge_creator.png",   (245, 180, 30),  "crown"),
-        ("zg_badge_first.png",     (46, 204, 113),  "star"),
-        ("zg_badge_friend.png",    (52, 152, 219),  "heart"),
-        ("zg_badge_clown.png",     (230, 126, 34),  "smile"),
-        ("zg_badge_zetragram.png", (62, 142, 87),   "plane"),
-        ("zg_badge_other.png",     (142, 68, 173),  "spark"),
-    ]
-    for fname, rgb, kind in specs:
-        custom_path = os.path.join("TMessagesProj/src/main/assets/zg_badges", fname.replace("zg_badge_", ""))
-        if os.path.exists(custom_path):
-            Image.open(custom_path).convert("RGBA").resize((64, 64), Image.LANCZOS).save(os.path.join(out_dir, fname))
-            continue
-        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.ellipse([4, 4, 60, 60], fill=(*rgb, 255))
-        w = (255, 255, 255, 255)
-        if kind == "crown":
-            d.polygon([(16, 42), (16, 24), (24, 32), (32, 20), (40, 32), (48, 24), (48, 42)], fill=w)
-        elif kind == "star":
-            d.polygon([(32, 14), (37, 26), (50, 26), (40, 34), (44, 47), (32, 39), (20, 47), (24, 34), (14, 26), (27, 26)], fill=w)
-        elif kind == "heart":
-            d.ellipse([16, 20, 32, 36], fill=w)
-            d.ellipse([32, 20, 48, 36], fill=w)
-            d.polygon([(16, 29), (48, 29), (32, 48)], fill=w)
-        elif kind == "plane":
-            d.polygon([(16, 32), (48, 18), (38, 48), (30, 36)], fill=w)
-        elif kind == "smile":
-            d.ellipse([21, 22, 27, 28], fill=w)
-            d.ellipse([37, 22, 43, 28], fill=w)
-            d.arc([20, 24, 44, 44], start=15, end=165, fill=w, width=4)
-        else:
-            d.polygon([(32, 15), (36, 28), (49, 32), (36, 36), (32, 49), (28, 36), (15, 32), (28, 28)], fill=w)
-        im.save(os.path.join(out_dir, fname))
-
+    badges_src = "TMessagesProj/src/main/assets/zg_badges"
+    res_nodpi = "TMessagesProj/src/main/res/drawable-nodpi"
+    os.makedirs(res_nodpi, exist_ok=True)
+    badge_keys = ["zetragram", "verify", "dev", "creator", "friend", "bug", "vip", "first", "mod", "clown"]
+    for bkey in badge_keys:
+        p = os.path.join(badges_src, bkey + ".png")
+        if os.path.exists(p):
+            im = Image.open(p).convert("RGBA").resize((64, 64), Image.LANCZOS)
+            px = im.load()
+            for y in range(64):
+                for x in range(64):
+                    r, g, b, a = px[x, y]
+                    if r < 15 and g < 15 and b < 15:
+                        px[x, y] = (0, 0, 0, 0)
+            im.save(os.path.join(res_nodpi, "zg_badge_" + bkey + ".png"))
+            
 def apply():
     generate_badge_icons()
     raw_pass = os.environ.get("ADMIN_PASS", "")
@@ -723,36 +702,23 @@ public class ZgBadgeStore {
         }).start();
     }
 
-    public static void showNotificationsDialog(Context ctx) {
-        ensureLoaded();
-        if (ctx == null) return;
-        boolean isAdmin = ForkInfoActivity.isOwnerAccount() && !isAdminRevoked(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId());
-        if (newsItems.length() == 0) {
-            new AlertDialog.Builder(ctx).setTitle("Уведомления ZetraGram").setMessage("Пока нет новых уведомлений от разработчика.").setPositiveButton("ОК", null).show();
-            return;
-        }
-        String[] titles = new String[newsItems.length()];
-        for (int i = 0; i < newsItems.length(); i++) {
-            titles[i] = "• " + newsItems.optJSONObject(i).optString("text");
-        }
-        AlertDialog.Builder b = new AlertDialog.Builder(ctx).setTitle("Уведомления ZetraGram").setPositiveButton("Закрыть", null);
-        if (isAdmin) {
-            b.setItems(titles, (d, which) -> {
-                long targetId = newsItems.optJSONObject(which).optLong("id");
-                new AlertDialog.Builder(ctx).setTitle("Удалить уведомление?").setMessage(titles[which])
-                    .setPositiveButton("Удалить", (d2, w2) -> ZgControlActivity.pushJsonToRepo(ctx, "announcements.json", obj -> {
-                        JSONArray arr = obj.getJSONArray("items");
-                        JSONArray next = new JSONArray();
-                        for (int k = 0; k < arr.length(); k++) {
-                            if (arr.getJSONObject(k).optLong("id") != targetId) next.put(arr.getJSONObject(k));
-                        }
-                        obj.put("items", next);
-                    }, null, null)).setNegativeButton("Отмена", null).show();
-            });
-        } else {
-            b.setItems(titles, null);
-        }
-        b.show();
+    public static void applyCornerShield(android.view.ViewGroup root, Context ctx) {
+        if (root == null || ctx == null || !isShowZgBadges()) return;
+        if (root.findViewWithTag("zg_corner_shield") != null) return;
+        int resId = ctx.getResources().getIdentifier("zg_badge_zetragram", "drawable", ctx.getPackageName());
+        if (resId == 0) return;
+        android.widget.ImageView iv = new android.widget.ImageView(ctx);
+        iv.setTag("zg_corner_shield");
+        iv.setImageResource(resId);
+        int sz = AndroidUtilities.dp(24);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(sz, sz, android.view.Gravity.TOP | android.view.Gravity.RIGHT);
+        lp.topMargin = AndroidUtilities.statusBarHeight + AndroidUtilities.dp(14);
+        lp.rightMargin = AndroidUtilities.dp(54);
+        iv.setOnClickListener(v -> new AlertDialog.Builder(ctx)
+            .setTitle("Пользователь ZetraGram")
+            .setMessage("Этот пользователь общается через кастомный клиент ZetraGram.")
+            .setPositiveButton("ОК", null).show());
+        if (root instanceof android.widget.FrameLayout) root.addView(iv, lp);
     }
 }
 '''
@@ -772,6 +738,6 @@ public class ZgBadgeStore {
                                    "if (id == 7492) {\n                app.exteraless.settings.ZgBadgeStore.showNotificationsDialog(getParentActivity());\n            } else if (id == 1) {"))
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java",
                lambda s: re.sub(r'(private void updateProfileData\([^)]*\)\s*\{)',
-                                r'\1\n        if (user != null) { app.exteraless.settings.ZgBadgeStore.applyBannerToProfile(topView != null ? topView : fragmentView, user.id); }', s, count=1)
+                                r'\1\n        if (userId != 0) { app.exteraless.settings.ZgBadgeStore.applyBannerToProfile(topView != null ? topView : fragmentView, userId); if (fragmentView instanceof android.view.ViewGroup) app.exteraless.settings.ZgBadgeStore.applyCornerShield((android.view.ViewGroup) fragmentView, getParentActivity()); }', s, count=1)
                           .replace("nameTextView[a].setText(",
-                                   "app.exteraless.settings.ZgBadgeStore.applyBadgeToTitle(nameTextView[a], user != null ? user.id : 0); nameTextView[a].setText("))
+                                   "app.exteraless.settings.ZgBadgeStore.applyBadgeToTitle(nameTextView[a], userId); nameTextView[a].setText("))
