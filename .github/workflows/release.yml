@@ -82,6 +82,11 @@ jobs:
           find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@exteraless|@ZetraGram|g' {} +
           sed -i -E "s|(GIT_HASH\s*=\s*\")[^\"]*(\")|\1${GITHUB_SHA:0:7}\2|g" TMessagesProj/build.gradle build.gradle || true
 
+          git config user.name "builder"
+          git config user.email "builder@localhost"
+          git remote add upstream https://github.com || true
+          git fetch upstream main && git merge upstream/main -X ours --no-edit || true
+          
           pip install -q Pillow
           python3 zg_patch/apply.py
 
