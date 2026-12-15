@@ -28,6 +28,23 @@ def generate_badge_icons():
                     if r < 15 and g < 15 and b < 15:
                         px[x, y] = (0, 0, 0, 0)
             im.save(os.path.join(res_nodpi, "zg_badge_" + bkey + ".png"))
+    other_src = os.path.join(badges_src, "other.png")
+    other_dst = os.path.join(res_nodpi, "zg_badge_other.png")
+    if os.path.exists(other_src):
+        im = Image.open(other_src).convert("RGBA").resize((64, 64), Image.LANCZOS)
+        px = im.load()
+        for y in range(64):
+            for x in range(64):
+                r, g, b, a = px[x, y]
+                if r < 15 and g < 15 and b < 15:
+                    px[x, y] = (0, 0, 0, 0)
+        im.save(other_dst)
+    else:
+        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.ellipse([4, 4, 60, 60], fill=(142, 68, 173, 255))
+        d.polygon([(32, 15), (36, 28), (49, 32), (36, 36), (32, 49), (28, 36), (15, 32), (28, 28)], fill=(255, 255, 255, 255))
+        im.save(other_dst)
             
 def apply():
     generate_badge_icons()
@@ -700,6 +717,42 @@ public class ZgBadgeStore {
                 }
             } catch (Throwable ignored) {}
         }).start();
+    }
+
+    public static boolean isShowZgBadges() {
+        return p().getBoolean("show_zg_badges", true);
+    }
+
+    public static void showNotificationsDialog(Context ctx) {
+        ensureLoaded();
+        if (ctx == null) return;
+        boolean isAdmin = ForkInfoActivity.isOwnerAccount() && !isAdminRevoked(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId());
+        if (newsItems.length() == 0) {
+            new AlertDialog.Builder(ctx).setTitle("Уведомления ZetraGram").setMessage("Пока нет новых уведомлений от разработчика.").setPositiveButton("ОК", null).show();
+            return;
+        }
+        String[] titles = new String[newsItems.length()];
+        for (int i = 0; i < newsItems.length(); i++) {
+            titles[i] = "• " + newsItems.optJSONObject(i).optString("text");
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx).setTitle("Уведомления ZetraGram").setPositiveButton("Закрыть", null);
+        if (isAdmin) {
+            b.setItems(titles, (d, which) -> {
+                long targetId = newsItems.optJSONObject(which).optLong("id");
+                new AlertDialog.Builder(ctx).setTitle("Удалить уведомление?").setMessage(titles[which])
+                    .setPositiveButton("Удалить", (d2, w2) -> ZgControlActivity.pushJsonToRepo(ctx, "announcements.json", obj -> {
+                        JSONArray arr = obj.getJSONArray("items");
+                        JSONArray next = new JSONArray();
+                        for (int k = 0; k < arr.length(); k++) {
+                            if (arr.getJSONObject(k).optLong("id") != targetId) next.put(arr.getJSONObject(k));
+                        }
+                        obj.put("items", next);
+                    }, null, null)).setNegativeButton("Отмена", null).show();
+            });
+        } else {
+            b.setItems(titles, null);
+        }
+        b.show();
     }
 
     public static void applyCornerShield(android.view.ViewGroup root, Context ctx) {
