@@ -106,7 +106,7 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
     private static final String REPO = "rowwwex/ZetraGram";
 
     private int hAuth, tokenRow, d1;
-    private int hBadges, giveBadgeRow, removeBadgeRow, banBannerRow, revokeAdminRow, d2;
+    private int hBadges, giveBadgeRow, removeBadgeRow, banBannerRow, bannerUrlRow, revokeAdminRow, d2;
     private int hNews, sendNewsRow, d3;
 
     @Override
@@ -119,6 +119,7 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
         giveBadgeRow = addRow("giveBadge");
         removeBadgeRow = addRow("removeBadge");
         banBannerRow = addRow("banBanner");
+        bannerUrlRow = addRow("bannerUrl");
         revokeAdminRow = addRow("revokeAdmin");
         d2 = addRow();
         hNews = addRow("hNews");
@@ -141,7 +142,7 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
             finishFragment();
             return;
         }}
-        if (!isDeviceUnlocked()) promptMasterPass();
+        if (!isDeviceUnlocked()) AndroidUtilities.runOnUIThread(this::promptMasterPass);
     }}
 
     private void promptMasterPass() {{
@@ -180,7 +181,8 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {{
-        if (!isDeviceUnlocked() || getParentActivity() == null) return;
+        if (getParentActivity() == null) return;
+        if (!isDeviceUnlocked()) {{ promptMasterPass(); return; }}
         if (position == tokenRow) {{
             EditText et = new EditText(getParentActivity());
             et.setHint("ghp_...");
@@ -192,35 +194,63 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                     BulletinFactory.of(this).createSuccessBulletin("Токен сохранён").show();
                 }}).setNegativeButton("Отмена", null).show();
         }} else if (position == giveBadgeRow) {{
-            String[] presets = new String[] {{ "Создатель (Корона)", "Первый пользователь (Звезда)", "Друг разработчика (Сердце)", "Долбоёб (Смайл)" }};
-            String[] keys = new String[] {{ "creator", "first", "friend", "clown" }};
+            String[] presets = new String[] {{ "Пользователь ZetraGram", "Официальный ресурс", "Разработчик", "ZetraGram Premium", "Баг-хантер", "Ранний пользователь", "Активный участник", "Модератор", "Долбоёб", "Близкий круг" }};
+            String[] keys = new String[] {{ "zetragram", "verify", "dev", "creator", "bug", "vip", "first", "mod", "clown", "friend" }};
+            String[] descs = new String[] {{ "Этот пользователь общается через кастомный клиент ZetraGram.", "Подтверждённый канал, чат или бот проекта ZetraGram.", "Создатель и главный разработчик клиента ZetraGram.", "Особый премиум-статус за вклад в развитие ZetraGram.", "Выдаётся за поиск критических ошибок и помощь в тестировании сборок.", "Один из первых пользователей, который с ZetraGram с самого старта.", "За высокую активность, помощь пользователям и вклад в жизнь сообщества.", "Официальный модератор и хранитель порядка в сообществе ZetraGram.", "Официально подтверждённый диагноз от разработчика ZetraGram. Обжалованию не подлежит.", "Выдаётся лично создателем ZetraGram самым близким друзьям и соратникам." }};
             new AlertDialog.Builder(getParentActivity()).setTitle("Выбери значок бейджа").setItems(presets, (d, idx) -> {{
                 EditText idEt = new EditText(getParentActivity()); idEt.setHint("Telegram ID пользователя"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
-                new AlertDialog.Builder(getParentActivity()).setTitle(presets[idx]).setView(idEt)
+                new AlertDialog.Builder(getParentActivity()).setTitle(presets[idx]).setMessage(descs[idx]).setView(idEt)
                     .setPositiveButton("Выдать", (d2, w2) -> modifyJson("badges.json", obj -> {{
                         String uid = idEt.getText().toString().trim();
-                        if (!uid.isEmpty()) obj.getJSONObject("users").put(uid, keys[idx]);
+                        JSONObject users = obj.optJSONObject("users");
+                        if (users == null) {{ users = new JSONObject(); obj.put("users", users); }}
+                        if (!uid.isEmpty()) users.put(uid, keys[idx]);
                     }})).setNegativeButton("Отмена", null).show();
             }}).show();
         }} else if (position == removeBadgeRow) {{
             EditText idEt = new EditText(getParentActivity()); idEt.setHint("Telegram ID пользователя"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
             new AlertDialog.Builder(getParentActivity()).setTitle("Забрать бейдж").setView(idEt)
                 .setPositiveButton("Удалить", (d, w) -> modifyJson("badges.json", obj -> {{
-                    obj.getJSONObject("users").remove(idEt.getText().toString().trim());
+                    JSONObject users = obj.optJSONObject("users");
+                    if (users != null) users.remove(idEt.getText().toString().trim());
                 }})).setNegativeButton("Отмена", null).show();
         }} else if (position == banBannerRow) {{
             EditText idEt = new EditText(getParentActivity()); idEt.setHint("ID пользователя для сноса баннера"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
             new AlertDialog.Builder(getParentActivity()).setTitle("Снести баннер по ID").setView(idEt)
-                .setPositiveButton("Заблокировать", (d, w) -> modifyJson("badges.json", obj -> {{
+                .setPositiveButton("Снести", (d, w) -> modifyJson("badges.json", obj -> {{
                     String uid = idEt.getText().toString().trim();
-                    if (!uid.isEmpty()) obj.getJSONArray("banned_banners").put(uid);
+                    if (!uid.isEmpty()) {{
+                        JSONArray bb = obj.optJSONArray("banned_banners");
+                        if (bb == null) {{ bb = new JSONArray(); obj.put("banned_banners", bb); }}
+                        bb.put(uid);
+                        JSONObject bn = obj.optJSONObject("banners");
+                        if (bn != null) bn.remove(uid);
+                    }}
                 }})).setNegativeButton("Отмена", null).show();
+        }} else if (position == bannerUrlRow) {{
+            EditText idEt = new EditText(getParentActivity()); idEt.setHint("Telegram ID пользователя"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
+            new AlertDialog.Builder(getParentActivity()).setTitle("Прикрепить баннер по ID").setView(idEt)
+                .setPositiveButton("Далее", (d, w) -> {{
+                    String uid = idEt.getText().toString().trim();
+                    EditText urlEt = new EditText(getParentActivity()); urlEt.setHint("Прямая ссылка на картинку (https://...)");
+                    new AlertDialog.Builder(getParentActivity()).setTitle("Ссылка на баннер").setView(urlEt)
+                        .setPositiveButton("Прикрепить", (d2, w2) -> modifyJson("badges.json", obj -> {{
+                            String url = urlEt.getText().toString().trim();
+                            if (!uid.isEmpty() && !url.isEmpty()) {{
+                                JSONObject banners = obj.optJSONObject("banners");
+                                if (banners == null) {{ banners = new JSONObject(); obj.put("banners", banners); }}
+                                banners.put(uid, url);
+                            }}
+                        }})).setNegativeButton("Отмена", null).show();
+                }}).setNegativeButton("Отмена", null).show();
         }} else if (position == revokeAdminRow) {{
             EditText idEt = new EditText(getParentActivity()); idEt.setHint("ID админа для отзыва прав"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
             new AlertDialog.Builder(getParentActivity()).setTitle("Отозвать права админа").setView(idEt)
                 .setPositiveButton("Отозвать", (d, w) -> modifyJson("badges.json", obj -> {{
                     String uid = idEt.getText().toString().trim();
-                    if (!uid.isEmpty()) obj.getJSONArray("revoked_admins").put(uid);
+                    JSONArray ra = obj.optJSONArray("revoked_admins");
+                    if (ra == null) {{ ra = new JSONArray(); obj.put("revoked_admins", ra); }}
+                    if (!uid.isEmpty()) ra.put(uid);
                 }})).setNegativeButton("Отмена", null).show();
         }} else if (position == sendNewsRow) {{
             EditText msgEt = new EditText(getParentActivity()); msgEt.setHint("Текст уведомления для всех");
@@ -231,7 +261,9 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                         JSONObject item = new JSONObject();
                         item.put("id", System.currentTimeMillis());
                         item.put("text", text);
-                        obj.getJSONArray("items").put(item);
+                        JSONArray items = obj.optJSONArray("items");
+                        if (items == null) {{ items = new JSONArray(); obj.put("items", items); }}
+                        items.put(item);
                     }}
                 }})).setNegativeButton("Отмена", null).show();
         }}
@@ -252,22 +284,29 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                 c.setRequestProperty("Authorization", "Bearer " + token);
                 c.setRequestProperty("Accept", "application/vnd.github+json");
                 int code = c.getResponseCode();
-                if (code >= 400) {{
-                    if (onErr != null) AndroidUtilities.runOnUIThread(() -> onErr.accept("Ошибка GitHub (" + code + "): проверь токен"));
+                JSONObject data;
+                String sha;
+                if (code == 404) {{
+                    sha = null;
+                    data = new JSONObject();
+                    if (path.equals("announcements.json")) data.put("items", new JSONArray());
+                }} else if (code >= 400) {{
+                    if (onErr != null) AndroidUtilities.runOnUIThread(() -> onErr.accept("Ошибка GitHub (" + code + "): проверь токен и его права на репозиторий"));
                     return;
+                }} else {{
+                    BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                    StringBuilder sb = new StringBuilder(); String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                    JSONObject meta = new JSONObject(sb.toString());
+                    sha = meta.getString("sha");
+                    String decoded = new String(Base64.decode(meta.getString("content").replace("\\n", ""), Base64.DEFAULT), StandardCharsets.UTF_8);
+                    data = new JSONObject(decoded);
                 }}
-                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
-                StringBuilder sb = new StringBuilder(); String line;
-                while ((line = br.readLine()) != null) sb.append(line);
-                JSONObject meta = new JSONObject(sb.toString());
-                String sha = meta.getString("sha");
-                String decoded = new String(Base64.decode(meta.getString("content").replace("\\n", ""), Base64.DEFAULT), StandardCharsets.UTF_8);
-                JSONObject data = new JSONObject(decoded);
                 mutator.apply(data);
                 JSONObject body = new JSONObject();
                 body.put("message", "Update " + path);
                 body.put("content", Base64.encodeToString(data.toString(2).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
-                body.put("sha", sha);
+                if (sha != null) body.put("sha", sha);
                 HttpURLConnection put = (HttpURLConnection) u.openConnection();
                 put.setRequestMethod("PUT");
                 put.setRequestProperty("Authorization", "Bearer " + token);
@@ -308,6 +347,7 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                 else if (position == giveBadgeRow) cell.setTextAndIcon("Выдать бейдж по ID", R.drawable.msg_add, true);
                 else if (position == removeBadgeRow) cell.setTextAndIcon("Забрать бейдж по ID", R.drawable.msg_delete, true);
                 else if (position == banBannerRow) cell.setTextAndIcon("Снести баннер по ID", R.drawable.msg_block, true);
+                else if (position == bannerUrlRow) cell.setTextAndIcon("Прикрепить баннер по ID", R.drawable.msg_link, true);
                 else if (position == revokeAdminRow) cell.setTextAndIcon("Отозвать права админа", R.drawable.msg_cancel, false);
                 else if (position == sendNewsRow) cell.setTextAndIcon("Отправить уведомление", R.drawable.msg_send, false);
                 cell.setImageLeft(21);
@@ -590,6 +630,7 @@ public class ZgBadgeStore {
     private static final Set<String> otherModUsers = new HashSet<>();
     private static final Set<String> bannedBanners = new HashSet<>();
     private static final Set<String> revokedAdmins = new HashSet<>();
+    private static final Map<String, String> remoteBanners = new HashMap<>();
     private static JSONArray newsItems = new JSONArray();
     private static boolean loaded = false;
 
@@ -617,6 +658,12 @@ public class ZgBadgeStore {
                     revokedAdmins.clear();
                     JSONArray ra = b.optJSONArray("revoked_admins");
                     if (ra != null) for (int i = 0; i < ra.length(); i++) revokedAdmins.add(ra.optString(i));
+                    remoteBanners.clear();
+                    JSONObject bnrs = b.optJSONObject("banners");
+                    if (bnrs != null) {
+                        java.util.Iterator<String> bk = bnrs.keys();
+                        while (bk.hasNext()) { String k = bk.next(); remoteBanners.put(k, bnrs.optString(k)); }
+                    }
                 }
                 JSONObject a = fetchJson("https://raw.githubusercontent." + "com/rowwwex/ZetraGram/main/announcements.json");
                 if (a != null && a.optJSONArray("items") != null) newsItems = a.optJSONArray("items");
@@ -657,10 +704,15 @@ public class ZgBadgeStore {
         if (customBadges.containsKey(key)) {
             if (!p().getBoolean("show_zg_badges", true)) return 0;
             String v = customBadges.get(key);
+            if ("verify".equals(v)) return R.drawable.zg_badge_verify;
+            if ("dev".equals(v)) return R.drawable.zg_badge_dev;
             if ("creator".equals(v)) return R.drawable.zg_badge_creator;
+            if ("bug".equals(v)) return R.drawable.zg_badge_bug;
+            if ("vip".equals(v)) return R.drawable.zg_badge_vip;
             if ("first".equals(v)) return R.drawable.zg_badge_first;
-            if ("friend".equals(v)) return R.drawable.zg_badge_friend;
+            if ("mod".equals(v)) return R.drawable.zg_badge_mod;
             if ("clown".equals(v)) return R.drawable.zg_badge_clown;
+            if ("friend".equals(v)) return R.drawable.zg_badge_friend;
             return R.drawable.zg_badge_zetragram;
         }
         if (uid == UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()) {
@@ -672,6 +724,38 @@ public class ZgBadgeStore {
         return 0;
     }
 
+    public static String badgeName(String v) {
+        if ("verify".equals(v)) return "Официальный ресурс";
+        if ("dev".equals(v)) return "Разработчик";
+        if ("creator".equals(v)) return "ZetraGram Premium";
+        if ("bug".equals(v)) return "Баг-хантер";
+        if ("vip".equals(v)) return "Ранний пользователь";
+        if ("first".equals(v)) return "Активный участник";
+        if ("mod".equals(v)) return "Модератор";
+        if ("clown".equals(v)) return "Долбоёб";
+        if ("friend".equals(v)) return "Близкий круг";
+        return "Пользователь ZetraGram";
+    }
+
+    public static String badgeDesc(String v) {
+        if ("verify".equals(v)) return "Подтверждённый канал, чат или бот проекта ZetraGram.";
+        if ("dev".equals(v)) return "Создатель и главный разработчик клиента ZetraGram.";
+        if ("creator".equals(v)) return "Особый премиум-статус за вклад в развитие ZetraGram.";
+        if ("bug".equals(v)) return "Выдаётся за поиск критических ошибок и помощь в тестировании сборок.";
+        if ("vip".equals(v)) return "Один из первых пользователей, который с ZetraGram с самого старта.";
+        if ("first".equals(v)) return "За высокую активность, помощь пользователям и вклад в жизнь сообщества.";
+        if ("mod".equals(v)) return "Официальный модератор и хранитель порядка в сообществе ZetraGram.";
+        if ("clown".equals(v)) return "Официально подтверждённый диагноз от разработчика ZetraGram. Обжалованию не подлежит.";
+        if ("friend".equals(v)) return "Выдаётся лично создателем ZetraGram самым близким друзьям и соратникам.";
+        return "Этот пользователь общается через кастомный клиент ZetraGram.";
+    }
+
+    public static void showBadgeInfo(Context ctx, long uid) {
+        if (ctx == null) return;
+        String v = customBadges.get(String.valueOf(uid));
+        new AlertDialog.Builder(ctx).setTitle(badgeName(v)).setMessage(badgeDesc(v)).setPositiveButton("ОК", null).show();
+    }
+
     public static void applyBadgeToTitle(SimpleTextView tv, long uid) {
         if (tv == null) return;
         int res = getBadgeResId(uid);
@@ -679,21 +763,75 @@ public class ZgBadgeStore {
             Drawable d = tv.getContext().getResources().getDrawable(res);
             if (d != null) {
                 d.setBounds(0, 0, AndroidUtilities.dp(18), AndroidUtilities.dp(18));
-                tv.setRightDrawable(d);
-                tv.setDrawablePadding(AndroidUtilities.dp(5));
+                tv.setRightDrawable2(d);
+                tv.setRightDrawable2OnClick(v -> showBadgeInfo(tv.getContext(), uid));
             }
         }
     }
 
+    private static android.widget.ImageView lastBannerView;
+    private static long lastBannerUid = -1;
+
     public static void applyBannerToProfile(View root, long uid) {
-        if (root == null || isBannerBanned(uid)) return;
-        if (uid != UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()) return;
-        File bf = ZgProfileCustomizeActivity.getBannerFile();
-        if (!bf.exists()) return;
-        Bitmap bmp = BitmapFactory.decodeFile(bf.getAbsolutePath());
-        if (bmp != null) {
-            root.setBackground(new BitmapDrawable(root.getResources(), bmp));
+        if (!(root instanceof ViewGroup)) return;
+        ViewGroup host = (ViewGroup) root;
+        android.widget.ImageView existing = root.findViewWithTag("zg_profile_banner");
+        if (isBannerBanned(uid)) {
+            if (existing != null) host.removeView(existing);
+            return;
         }
+        String key = String.valueOf(uid);
+        String remoteUrl = remoteBanners.get(key);
+        boolean ownProfile = uid == UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+        File local = ZgProfileCustomizeActivity.getBannerFile();
+        if (remoteUrl == null && (!ownProfile || !local.exists())) {
+            if (existing != null) host.removeView(existing);
+            return;
+        }
+        if (existing == null) {
+            existing = new android.widget.ImageView(root.getContext());
+            existing.setTag("zg_profile_banner");
+            existing.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            host.addView(existing, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        if (remoteUrl != null) {
+            if (existing == lastBannerView && lastBannerUid == uid) return;
+            lastBannerView = existing;
+            lastBannerUid = uid;
+            fetchBannerAsync(existing, remoteUrl, key);
+        } else {
+            Bitmap bmp = BitmapFactory.decodeFile(local.getAbsolutePath());
+            if (bmp != null) existing.setImageBitmap(bmp);
+        }
+    }
+
+    private static void fetchBannerAsync(android.widget.ImageView target, String url, String key) {
+        File cache = new File(ApplicationLoader.applicationContext.getFilesDir(), "zg_banner_" + key + ".jpg");
+        new Thread(() -> {
+            Bitmap bmp = cache.exists() ? BitmapFactory.decodeFile(cache.getAbsolutePath()) : null;
+            if (bmp == null) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    c.setInstanceFollowRedirects(true);
+                    InputStream is = c.getInputStream();
+                    FileOutputStream fos = new FileOutputStream(cache);
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                    fos.close();
+                    is.close();
+                    bmp = BitmapFactory.decodeFile(cache.getAbsolutePath());
+                } catch (Throwable t) {
+                    bmp = null;
+                }
+            }
+            Bitmap finalBmp = bmp;
+            if (finalBmp != null) {
+                AndroidUtilities.runOnUIThread(() -> target.setImageBitmap(finalBmp));
+            }
+        }).start();
     }
 
     public static boolean isBannerBanned(long uid) { return bannedBanners.contains(String.valueOf(uid)); }
@@ -785,12 +923,10 @@ public class ZgBadgeStore {
         f.write(store_java)
 
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
-               lambda s: re.sub(r'([a-zA-Z0-9_]+)(\.addSubItem\([^;]+R\.drawable\.msg_wallet[^;]+;)',
-                                r'\1\2\n        \1.addSubItem(7492, R.drawable.msg_notifications, "Уведомления ZetraGram");', s, count=1)
-                          .replace("if (id == 1) {",
-                                   "if (id == 7492) {\n                app.exteraless.settings.ZgBadgeStore.showNotificationsDialog(getParentActivity());\n            } else if (id == 1) {"))
+               lambda s: s.replace("io.setTranslationY(-dp(64));\n            return;\n        }\n\n        if (isArchive()) {",
+                                   "io.setTranslationY(-dp(64));\n            return;\n        }\n\n        io.add(R.drawable.msg_notifications, \"Уведомления ZetraGram\", () -> app.exteraless.settings.ZgBadgeStore.showNotificationsDialog(getParentActivity()));\n        if (isArchive()) {"))
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java",
                lambda s: re.sub(r'(private void updateProfileData\([^)]*\)\s*\{)',
-                                r'\1\n        if (userId != 0) { app.exteraless.settings.ZgBadgeStore.applyBannerToProfile(topView != null ? topView : fragmentView, userId); if (fragmentView instanceof android.view.ViewGroup) app.exteraless.settings.ZgBadgeStore.applyCornerShield((android.view.ViewGroup) fragmentView, getParentActivity()); }', s, count=1)
-                          .replace("nameTextView[a].setText(",
-                                   "app.exteraless.settings.ZgBadgeStore.applyBadgeToTitle(nameTextView[a], userId); nameTextView[a].setText("))
+                                r'\1\n        if (userId != 0 && topView != null) { app.exteraless.settings.ZgBadgeStore.applyBannerToProfile(topView, userId); if (fragmentView instanceof android.view.ViewGroup) app.exteraless.settings.ZgBadgeStore.applyCornerShield((android.view.ViewGroup) fragmentView, getParentActivity()); }', s, count=1)
+                         .replace("                    nameTextView.setRightDrawable2(null);\n                    nameTextViewRightDrawable2ContentDescription = null;\n                }\n                Long selfEmojiDocId",
+                                  "                    nameTextView.setRightDrawable2(null);\n                    nameTextViewRightDrawable2ContentDescription = null;\n                }\n                app.exteraless.settings.ZgBadgeStore.applyBadgeToTitle(nameTextView, userId);\n                Long selfEmojiDocId"))
