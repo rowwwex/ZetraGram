@@ -31,32 +31,43 @@ def _write(path, content):
         f.write(content)
 
 
-def _patch(path, old, new, strict=True):
-    """Replace `old` with `new` in file. If `strict`, raise on miss."""
+def _patch_file(path, old, new, strict=False):
+    if not os.path.exists(path):
+        print(f"[network_music] file not found: {path}")
+        return False
     text = _read(path)
     if old not in text:
-        if strict:
-            raise RuntimeError(f"[network_music] patch target not found in {path}")
+        print(f"[network_music] patch target not found in {path}")
         return False
     _write(path, text.replace(old, new, 1))
     return True
 
 
 def _insert_after(path, marker, snippet):
+    if not os.path.exists(path):
+        print(f"[network_music] file not found: {path}")
+        return False
     text = _read(path)
     idx = text.find(marker)
     if idx == -1:
-        raise RuntimeError(f"[network_music] marker not found in {path}")
+        print(f"[network_music] marker not found in {path}")
+        return False
     end = idx + len(marker)
     _write(path, text[:end] + "\n" + snippet + text[end:])
+    return True
 
 
 def _insert_before(path, marker, snippet):
+    if not os.path.exists(path):
+        print(f"[network_music] file not found: {path}")
+        return False
     text = _read(path)
     idx = text.find(marker)
     if idx == -1:
-        raise RuntimeError(f"[network_music] marker not found in {path}")
+        print(f"[network_music] marker not found in {path}")
+        return False
     _write(path, text[:idx] + snippet + "\n" + text[idx:])
+    return True
 
 
 def _ensure(path, content):
