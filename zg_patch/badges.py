@@ -719,52 +719,48 @@ public class ZgBadgeStore {
 
     public static void autoSendBannerToBot(File file, Runnable onDone) {
         int currentAccount = UserConfig.selectedAccount;
-        TLRPC.User botUser = MessagesController.getInstance(currentAccount).getUserByUsername("ZetraGramBot");
-        if (botUser == null) {
-            TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
-            req.username = "ZetraGramBot";
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (error == null && response instanceof TLRPC.TL_contacts_resolvedPeer) {
-                        TLRPC.TL_contacts_resolvedPeer res = (TLRPC.TL_contacts_resolvedPeer) response;
-                        MessagesController.getInstance(currentAccount).putUsers(res.users, false);
-                        MessagesController.getInstance(currentAccount).putChats(res.chats, false);
-                        TLRPC.User resolvedBot = MessagesController.getInstance(currentAccount).getUser(MessageObject.getPeerId(res.peer));
-                        if (resolvedBot != null) {
-                            sendBannerToBotInternal(resolvedBot, file, onDone);
-                        }
+        TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
+        req.username = "ZetraGramBot";
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (error == null && response instanceof TLRPC.TL_contacts_resolvedPeer) {
+                    TLRPC.TL_contacts_resolvedPeer res = (TLRPC.TL_contacts_resolvedPeer) response;
+                    MessagesController.getInstance(currentAccount).putUsers(res.users, false);
+                    MessagesController.getInstance(currentAccount).putChats(res.chats, false);
+                    long botId = MessageObject.getPeerId(res.peer);
+                    TLRPC.User resolvedBot = MessagesController.getInstance(currentAccount).getUser(botId);
+                    if (resolvedBot != null) {
+                        sendBannerToBotInternal(resolvedBot, file, onDone);
+                    } else if (onDone != null) {
+                        onDone.run();
                     }
-                });
+                } else if (onDone != null) {
+                    onDone.run();
+                }
             });
-        } else {
-            sendBannerToBotInternal(botUser, file, onDone);
-        }
+        });
     }
 
     private static void sendBannerToBotInternal(TLRPC.User botUser, File file, Runnable onDone) {
         int currentAccount = UserConfig.selectedAccount;
-        long dialogId = DialogObject.getDialogId(MessagesController.getInstance(currentAccount).getInputPeer(botUser));
-        
+        long dialogId = botUser.id;
         try {
             ArrayList<SendMessagesHelper.SendingMediaInfo> mediaInfos = new ArrayList<>();
             SendMessagesHelper.SendingMediaInfo info = new SendMessagesHelper.SendingMediaInfo();
             info.path = file.getAbsolutePath();
             info.isVideo = false;
             mediaInfos.add(info);
-            
-            SendMessagesHelper.getInstance(currentAccount).sendMessage(
-                mediaInfos,
-                "", 
-                dialogId,
-                null, null, null, null,
-                true, 0, 0, 0, true, null, null, false, false, false, null, null, null
+
+            SendMessagesHelper.prepareSendingMedia(
+                MessagesController.getInstance(currentAccount),
+                mediaInfos, dialogId, null, null, null, null,
+                false, false, null, true, 0, 0, false, null, null, 0, 0, null
             );
-            
-            AndroidUtilities.runOnUIThreadDelayed(() -> {
+
+            AndroidUtilities.runOnUIThread(() -> {
                 TLRPC.TL_messages_deleteHistory req = new TLRPC.TL_messages_deleteHistory();
                 req.peer = MessagesController.getInstance(currentAccount).getInputPeer(botUser);
                 req.max_id = 0;
-                req.min_id = 0;
                 req.just_clear = false;
                 req.revoke = true;
                 ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
@@ -1482,7 +1478,7 @@ public class ZgFinegramHeader {
         gradientView.setBackground(new android.graphics.drawable.ShapeDrawable(new android.graphics.drawable.shapes.RectShape()) {
             @Override
             public void draw(Canvas canvas) {
-                canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
+                canvas.drawRect(0, 0, getBounds().width(), getBounds().height(), paint);
             }
         });
         overlay.addView(gradientView);
@@ -1492,7 +1488,7 @@ public class ZgFinegramHeader {
         actionsRow.setGravity(Gravity.CENTER);
         actionsRow.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 16));
         
-        int[] icons = {R.drawable.msg_send, R.drawable.msg_calls, R.drawable.msg_videocall, R.drawable.menu_gift, R.drawable.ic_ab_menu};
+        int[] icons = {R.drawable.msg_send, R.drawable.msg_calls, R.drawable.msg_videocall, R.drawable.menu_gift, R.drawable.ic_ab_other};
         for (int icon : icons) {
             ImageView btn = new ImageView(ctx);
             btn.setImageResource(icon);
