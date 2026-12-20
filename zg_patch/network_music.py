@@ -42,6 +42,8 @@ def _patch_file(path, old, new, strict=False):
     _write(path, text.replace(old, new, 1))
     return True
 
+_patch = _patch_file
+
 
 def _insert_after(path, marker, snippet):
     if not os.path.exists(path):
