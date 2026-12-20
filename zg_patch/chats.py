@@ -1,6 +1,5 @@
 # zg_patch/chats.py
 # Патч DialogCell.java и SharedConfig.java для индикации непрочитанных чатов ZetraGram
-# Стиль: чистый нативный exteraless, без MD3
 
 import os
 import re
@@ -148,11 +147,11 @@ def patch_dialog_cell():
         print("[chats] DialogCell.java already patched")
         return
 
-    first_method = re.search(r"\n\s+(public|private|protected)\s+[\w<>\[\]]+\s+\w+\s*\(", src)
-    if not first_method:
-        print("[chats] Cannot locate first method in DialogCell.java, skipping...")
+    class_header = re.search(r"public\s+class\s+DialogCell\b[^{]*\{", src)
+    if not class_header:
+        print("[chats] Cannot locate class DialogCell, skipping...")
         return
-    src = src[:first_method.start()] + FIELDS_BLOCK + src[first_method.start():]
+    src = src[:class_header.end()] + FIELDS_BLOCK + src[class_header.end():]
 
     ctor_super = re.search(r"super\s*\(\s*context\s*\)\s*;", src)
     if ctor_super:
