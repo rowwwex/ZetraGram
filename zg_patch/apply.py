@@ -1,3 +1,4 @@
+# zg_patch/apply.py
 import os
 import sys
 
@@ -9,26 +10,32 @@ import fonts
 import branding
 import badges
 import profile
+import chats
+
 
 def main():
     print("=== ZetraGram v4 Patch Start ===")
-    
-    print("[1/5] Applying icons...")
+
+    print("[1/6] Applying icons...")
     icons.apply()
-    
-    print("[2/5] Applying fonts...")
+
+    print("[2/6] Applying fonts...")
     fonts.apply()
-    
-    print("[3/5] Applying branding...")
+
+    print("[3/6] Applying branding...")
     branding.apply()
-    
-    print("[4/5] Applying badges & admin logic...")
+
+    print("[4/6] Applying badges & admin logic...")
     badges.apply()
-    
-    print("[5/5] Applying Finegram profile UI & auto-banner logic...")
+
+    print("[5/6] Applying Finegram profile UI & auto-banner logic...")
     profile.apply()
-    
+
+    print("[6/6] Applying chats UI patch (DialogCell + settings)...")
+    chats.apply()
+
     print("=== ZetraGram v4 Patch Done Successfully ===")
+
 
 if __name__ == "__main__":
     main()
