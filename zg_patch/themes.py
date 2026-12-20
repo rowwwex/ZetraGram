@@ -4,27 +4,19 @@ import json
 import base64
 from typing import Dict, List, Optional, Tuple
 
-# Добавляем текущую директорию в путь для импорта модулей
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-try:
-    from zg_patch import patch
-    from zg_patch import resources
-    from zg_patch import hooks
-    from zg_patch import preferences
-except ImportError:
-    # Fallback для standalone запуска
-    except ImportError:
-    class MockModule:
-        def __getattr__(self, name):
-            if name == "get_string":
-                return lambda key, default="": default
-            return lambda *args, **kwargs: ""
+class MockModule:
+    def __getattr__(self, name):
+        if name == "get_string":
+            return lambda key, default="": default
+        return lambda *args, **kwargs: ""
 
-    patch = MockModule()
-    resources = MockModule()
-    hooks = MockModule()
-    preferences = MockModule()
+patch = MockModule()
+resources = MockModule()
+hooks = MockModule()
+preferences = MockModule()
+
 
 
 # ============================================================================
