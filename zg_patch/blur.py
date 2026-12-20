@@ -2,37 +2,6 @@
 """
 zg_patch/blur.py
 ZetraGram v4 — патч движка размытия панелей и эффектов оформления.
-
-Целевая база: Telegram Android 13.3.1 (exteraless / ZetraGram fork)
-Стиль настроек: нативный Telegram UI (TextCheckCell, TextSliderCell, HeaderCell),
-                без Material Design 3.
-
-Патчит:
-  • TMessagesProj/src/org/telegram/ui/Components/SizeNotifierFrameLayout.java
-  • TMessagesProj/src/org/telegram/ui/Components/BlurredBackgroundDrawable.java
-  • TMessagesProj/src/org/telegram/ui/DialogsActivity.java (оверлей партиклов)
-  • TMessagesProj/src/org/telegram/ui/ActionBar/ActionBar.java
-  • TMessagesProj/src/org/telegram/ui/ActionBar/ActionBarLayout.java
-  • TMessagesProj/src/org/telegram/ui/SettingsActivity.java (секция «Панели и эффекты»)
-
-Добавляет новые классы:
-  • org.telegram.ui.Components.LiquidGlassDrawable   (RuntimeShader / AGSL, API 33+)
-  • org.telegram.ui.Components.KawaseBlurDrawable    (быстрый шейдерный blur)
-  • org.telegram.ui.Components.MotionBlurHelper
-  • org.telegram.ui.Components.seasonal.SnowfallView
-  • org.telegram.ui.Components.seasonal.SparksView
-  • org.telegram.ui.Components.seasonal.SeasonalOverlay
-
-Ключи SharedConfig (префикс zg_):
-  zg_blur_algo           : int  (0 = Gaussian, 1 = Kawase)
-  zg_liquid_glass        : bool
-  zg_blur_intensity      : int  0..100
-  zg_liquid_edge         : int  0..30
-  zg_panel_opacity       : int  0..100
-  zg_motion_blur         : int  0..200  (0 = выкл)
-  zg_seasonal            : bool
-  zg_seasonal_type       : int  (0 = snow, 1 = sparks)
-  zg_seasonal_density    : int  1..100
 """
 
 from __future__ import annotations
@@ -41,12 +10,10 @@ import os
 import re
 import sys
 import textwrap
-from typing import Optional
 
-# Локальные утилиты ZetraGram patch-framework
 try:
     from . import _common as common
-except ImportError:  # pragma: no cover
+except ImportError:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
     try:
         import _common as common  # type: ignore
@@ -64,7 +31,6 @@ except ImportError:  # pragma: no cover
             def java_src() -> str:
                 return os.path.join(_Stub.tg_root(),
                                     "TMessagesProj", "src", "main", "java")
-
 
             @staticmethod
             def patch_file(rel: str, before: str, after: str,
@@ -100,7 +66,7 @@ except ImportError:  # pragma: no cover
                 with open(path, "r", encoding="utf-8") as f:
                     src = f.read()
                 if marker in src and snippet in src:
-                    return True  # уже пропатчено
+                    return True
                 idx = src.find(marker)
                 if idx < 0:
                     _Stub.log(f"marker not found in {rel}: {marker!r}")
@@ -115,30 +81,59 @@ except ImportError:  # pragma: no cover
             def write_java(rel: str, content: str) -> None:
                 path = os.path.join(_Stub.java_src(), rel)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                if os.path.isfile(path):
-                    return
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(textwrap.dedent(content).lstrip("\n"))
 
         common = _Stub()  # type: ignore
 
 
+def _inject_after_class_brace(rel: str, class_name: str, snippet: str) -> bool:
+    """Безопасно вставляет код строго после открывающей '{' объявления класса."""
+    path = os.path.join(common.java_src(), rel)
+    if not os.path.isfile(path):
+        common.log(f"file not found: {rel}")
+        return False
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+    if snippet.strip() in src:
+        return True
+    pattern = rf"(public\s+(?:final\s+|abstract\s+)?class\s+{re.escape(class_name)}\b[^{{]*\{{)"
+    new_src, n = re.subn(pattern, lambda m: m.group(1) + "\n" + snippet + "\n", src, count=1)
+    if n == 0:
+        common.log(f"class declaration not found in {rel}: {class_name}")
+        return False
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new_src)
+    return True
+
+
+def _inject_before_last_brace(rel: str, snippet: str) -> bool:
+    """Безопасно вставляет методы перед самой последней '}' файла."""
+    path = os.path.join(common.java_src(), rel)
+    if not os.path.isfile(path):
+        common.log(f"file not found: {rel}")
+        return False
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+    if snippet.strip() in src:
+        return True
+    idx = src.rfind("}")
+    if idx < 0:
+        return False
+    new_src = src[:idx] + "\n" + snippet + "\n}\n"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new_src)
+    return True
+
+
 # --------------------------------------------------------------------------- #
 # Константы
 # --------------------------------------------------------------------------- #
 
-PKG_COMPONENTS = "org.telegram.ui.Components"
-PKG_SEASONAL = "org.telegram.ui.Components.seasonal"
-
-BLURRED_DRAWABLE_REL = (
-    "org/telegram/ui/Components/BlurredBackgroundDrawable.java"
-)
-SIZE_NOTIFIER_REL = (
-    "org/telegram/ui/Components/SizeNotifierFrameLayout.java"
-)
+BLURRED_DRAWABLE_REL = "org/telegram/ui/Components/BlurredBackgroundDrawable.java"
+SIZE_NOTIFIER_REL = "org/telegram/ui/Components/SizeNotifierFrameLayout.java"
 SETTINGS_REL = "org/telegram/ui/SettingsActivity.java"
 DIALOGS_REL = "org/telegram/ui/DialogsActivity.java"
-ACTION_BAR_REL = "org/telegram/ui/ActionBar/ActionBar.java"
 ACTION_BAR_LAYOUT_REL = "org/telegram/ui/ActionBar/ActionBarLayout.java"
 SHARED_CONFIG_REL = "org/telegram/messenger/SharedConfig.java"
 
@@ -164,8 +159,8 @@ _SHARED_CONFIG_FIELDS = """
 _SHARED_CONFIG_RW = """
     // --- ZetraGram v4: blur persistence -------------------------------
     public static void saveZgBlurSettings() {
-        SharedPreferences prefs = ApplicationLoader.applicationContext
-                .getSharedPreferences("zgconfig", Context.MODE_PRIVATE);
+        android.content.SharedPreferences prefs = ApplicationLoader.applicationContext
+                .getSharedPreferences("zgconfig", android.content.Context.MODE_PRIVATE);
         prefs.edit()
             .putInt("zg_blur_algo", zg_blur_algo)
             .putBoolean("zg_liquid_glass", zg_liquid_glass)
@@ -180,8 +175,8 @@ _SHARED_CONFIG_RW = """
     }
 
     public static void loadZgBlurSettings() {
-        SharedPreferences prefs = ApplicationLoader.applicationContext
-                .getSharedPreferences("zgconfig", Context.MODE_PRIVATE);
+        android.content.SharedPreferences prefs = ApplicationLoader.applicationContext
+                .getSharedPreferences("zgconfig", android.content.Context.MODE_PRIVATE);
         zg_blur_algo        = prefs.getInt("zg_blur_algo", 0);
         zg_liquid_glass     = prefs.getBoolean("zg_liquid_glass", false);
         zg_blur_intensity   = Math.min(100, Math.max(0,
@@ -203,29 +198,14 @@ _SHARED_CONFIG_RW = """
 
 def _patch_shared_config() -> None:
     common.log("patching SharedConfig (keys + persistence)")
-
-    common.append_to_file(
-        SHARED_CONFIG_REL,
-        "public static boolean saveTapAndHoldToPreview",
-        _SHARED_CONFIG_FIELDS,
-        after_marker=False,
-    )
-
-    # loadZgBlurSettings() вызывается из loadConfig()
+    _inject_after_class_brace(SHARED_CONFIG_REL, "SharedConfig", _SHARED_CONFIG_FIELDS)
     common.append_to_file(
         SHARED_CONFIG_REL,
         "public static void loadConfig() {",
         "        loadZgBlurSettings();",
         after_marker=True,
     )
-
-    # Добавляем сами методы в конец класса (перед последней '}')
-    common.append_to_file(
-        SHARED_CONFIG_REL,
-        "}\n",  # конец класса
-        _SHARED_CONFIG_RW,
-        after_marker=False,
-    )
+    _inject_before_last_brace(SHARED_CONFIG_REL, _SHARED_CONFIG_RW)
 
 
 # --------------------------------------------------------------------------- #
@@ -235,14 +215,9 @@ def _patch_shared_config() -> None:
 _LIQUID_GLASS_JAVA = r"""
 package org.telegram.ui.Components;
 
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
-import android.graphics.BlendMode;
-import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -256,19 +231,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
 
-/**
- * ZetraGram v4 — «Жидкое стекло».
- *
- * Реализовано через RuntimeShader (AGSL) на Android 13+ (API 33).
- * На более старых версиях gracefully деградирует до обычного
- * полупрозрачного фона + лёгкого edge-blur через RenderEffect (API 31+).
- *
- * Шейдер делает преломление фона у краёв панели (refraction) и
- * добавляет лёгкий caustic-эффект.
- */
 public class LiquidGlassDrawable extends Drawable {
 
     private static final String AGSL =
@@ -300,7 +264,7 @@ public class LiquidGlassDrawable extends Drawable {
     private final RectF boundsF = new RectF();
 
     private View hostView;
-    private RuntimeShader shader;           // null on API < 33
+    private RuntimeShader shader;
     private boolean shaderReady;
     private float time;
 
@@ -349,7 +313,6 @@ public class LiquidGlassDrawable extends Drawable {
     @Override
     public void draw(@NonNull Canvas canvas) {
         if (!SharedConfig.zg_liquid_glass) {
-            // режим выключен — рисуем простой полупрозрачный фон
             canvas.drawRect(boundsF, fallbackPaint);
             return;
         }
@@ -374,13 +337,11 @@ public class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("size", boundsF.width(), boundsF.height());
         shader.setFloatUniform("time", time);
 
-        // content — сам слой панели (тёмная подложка)
         shader.addChildShader("content", new BitmapShader(
                 createTintedBitmap((int) boundsF.width(),
                                    (int) boundsF.height()),
                 Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
 
-        // background — снимок экрана под панелью (если hostView задан)
         Shader bg = captureBackgroundShader();
         if (bg != null) {
             shader.addChildShader("background", bg);
@@ -460,9 +421,7 @@ package org.telegram.ui.Components;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -474,18 +433,9 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.SharedConfig;
 
-/**
- * ZetraGram v4 — Kawase / dual-filter blur.
- *
- * На API >= 17 используется RenderScript как fallback-реализация
- * «быстрого» blur (даунскейл → blur → апскейл), что даёт
- * производительный результат, визуально близкий к Kawase.
- * На API >= 31 дополнительно применяется RenderEffect.
- */
 public class KawaseBlurDrawable extends Drawable {
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG
@@ -498,8 +448,8 @@ public class KawaseBlurDrawable extends Drawable {
     private int lastW, lastH;
     private long lastSnapshotTs;
 
-    private int intensity = 40;   // 0..100
-    private int opacity = 70;     // 0..100
+    private int intensity = 40;
+    private int opacity = 70;
 
     public KawaseBlurDrawable() {
         applyConfig();
@@ -525,7 +475,6 @@ public class KawaseBlurDrawable extends Drawable {
     @Override
     public void draw(@NonNull Canvas canvas) {
         if (SharedConfig.zg_blur_algo != 1) {
-            // не наш режим — не рисуем ничего (используется Gaussian)
             return;
         }
         ensureBlurred();
@@ -548,14 +497,13 @@ public class KawaseBlurDrawable extends Drawable {
         long now = android.os.SystemClock.uptimeMillis();
         if (snapshot != null && w == lastW && h == lastH
                 && now - lastSnapshotTs < 48L) {
-            return; // кэш снимка на ~20 fps
+            return;
         }
         lastW = w;
         lastH = h;
         lastSnapshotTs = now;
 
         try {
-            // даунскейл x4 для производительности (Kawase-стиль)
             int sw = Math.max(1, w / 4);
             int sh = Math.max(1, h / 4);
             if (snapshot == null || snapshot.getWidth() != sw
@@ -567,7 +515,7 @@ public class KawaseBlurDrawable extends Drawable {
             c.scale(sw / (float) w, sh / (float) h);
             hostView.draw(c);
 
-            float radius = 2f + intensity * 0.23f; // до ~25
+            float radius = 2f + intensity * 0.23f;
             blurred = blurRenderScript(snapshot, radius);
         } catch (Throwable t) {
             blurred = snapshot;
@@ -625,24 +573,9 @@ import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewPropertyAnimator;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
 
-/**
- * ZetraGram v4 — лёгкий Motion Blur.
- *
- * Работает в двух режимах:
- *   1) При быстром скролле RecyclerView/ListView — накладывает
- *      полупрозрачный «хвост» на движущиеся дочерние view.
- *   2) При открытии модальных окон — на короткое время размывает
- *      фон через RenderEffect (API 31+).
- *
- * Интенсивность 0 — эффект выключен.
- * 1..200 — процент силы.
- */
 public class MotionBlurHelper {
 
     private static final Paint trailPaint = new Paint();
@@ -653,13 +586,9 @@ public class MotionBlurHelper {
     }
 
     public static float strength() {
-        return SharedConfig.zg_motion_blur / 100f; // 0..2.0
+        return SharedConfig.zg_motion_blur / 100f;
     }
 
-    /**
-     * Вызывается из onDrawScroll-хуков списков.
-     * Рисует полупрозрачный «шлейф» поверх канваса, имитируя motion blur.
-     */
     public static void applyScrollTrail(Canvas canvas, View host,
                                         int scrollDy) {
         if (!isEnabled() || host == null) return;
@@ -676,9 +605,6 @@ public class MotionBlurHelper {
                 trailPaint);
     }
 
-    /**
-     * Короткий motion-blur всплеск при открытии модалки.
-     */
     public static void playModalBurst(View root) {
         if (!isEnabled() || root == null) return;
         if (android.os.Build.VERSION.SDK_INT < 31) return;
@@ -725,16 +651,12 @@ import org.telegram.messenger.SharedConfig;
 
 import java.util.ArrayList;
 
-/**
- * Базовый класс для партиклов (снег / искры).
- * Рисуется поверх UI через FrameLayout-оверлей.
- */
 public abstract class SeasonalParticlesView extends View {
 
     protected final ArrayList<Particle> particles = new ArrayList<>();
     protected final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     protected long lastFrame;
-    protected int density = 40;  // 1..100
+    protected int density = 40;
 
     public SeasonalParticlesView(Context ctx) {
         super(ctx);
@@ -748,7 +670,7 @@ public abstract class SeasonalParticlesView extends View {
 
     public void rebuild() {
         particles.clear();
-        int count = 20 + density * 3; // 23..320
+        int count = 20 + density * 3;
         int w = Math.max(1, getWidth());
         int h = Math.max(1, getHeight());
         for (int i = 0; i < count; i++) {
@@ -844,8 +766,6 @@ package org.telegram.ui.Components.seasonal;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Shader;
 
 import java.util.Random;
 
@@ -874,7 +794,7 @@ public class SparksView extends SeasonalParticlesView {
         p.phase += 0.08f * k;
         p.x += p.vx * k;
         p.y += p.vy * k;
-        p.vy += 0.02f * k;  // лёгкая гравитация
+        p.vy += 0.02f * k;
         p.alpha -= 0.004f * k;
         if (p.alpha <= 0f || p.y > h || p.x < 0 || p.x > w) {
             p.x = rnd.nextInt(w);
@@ -901,15 +821,10 @@ _SEASONAL_OVERLAY_JAVA = r"""
 package org.telegram.ui.Components.seasonal;
 
 import android.content.Context;
-import android.view.View;
 import android.widget.FrameLayout;
 
 import org.telegram.messenger.SharedConfig;
 
-/**
- * Менеджер сезонных эффектов. Создаёт нужный View-оверлей
- * и добавляет его в корневой layout.
- */
 public class SeasonalOverlay {
 
     private FrameLayout root;
@@ -938,7 +853,7 @@ public class SeasonalOverlay {
         current.setFocusable(false);
         root.addView(current);
     }
-
+    
     public void remove() {
         if (current != null && root != null) {
             root.removeView(current);
@@ -963,10 +878,7 @@ _BLURRED_DRAWABLE_PATCH_BEFORE = """
 
 _BLURRED_DRAWABLE_PATCH_AFTER = """
     public void setBlurEnabled(boolean enabled) {
-        // --- ZetraGram v4: blur algorithm switch ----------------------
         if (org.telegram.messenger.SharedConfig.zg_blur_algo == 1) {
-            // Kawase / fast path: заменяем стандартный Gaussian-слой
-            // на KawaseBlurDrawable, если он ещё не подменён.
             if (!(this instanceof org.telegram.ui.Components.KawaseBlurDrawable)
                     && kawaseDelegate == null) {
                 kawaseDelegate = new org.telegram.ui.Components.KawaseBlurDrawable();
@@ -977,11 +889,9 @@ _BLURRED_DRAWABLE_PATCH_AFTER = """
         } else {
             kawaseDelegate = null;
         }
-        // ---------------------------------------------------------------
 """
 
 _BLURRED_DRAWABLE_FIELDS = """
-    // --- ZetraGram v4 --------------------------------------------------
     private org.telegram.ui.Components.KawaseBlurDrawable kawaseDelegate;
     private org.telegram.ui.Components.LiquidGlassDrawable liquidDelegate;
 
@@ -995,11 +905,9 @@ _BLURRED_DRAWABLE_FIELDS = """
         if (liquidDelegate != null) liquidDelegate.applyConfig();
         invalidateSelf();
     }
-    // -------------------------------------------------------------------
 """
 
 _BLURRED_DRAWABLE_DRAW_HOOK = """
-        // --- ZetraGram v4: delegate draw ------------------------------
         if (org.telegram.messenger.SharedConfig.zg_blur_algo == 1
                 && kawaseDelegate != null) {
             kawaseDelegate.setBounds(getBounds());
@@ -1012,29 +920,20 @@ _BLURRED_DRAWABLE_DRAW_HOOK = """
             liquidDelegate.draw(canvas);
             return;
         }
-        // ---------------------------------------------------------------
 """
 
 
 def _patch_blurred_drawable() -> None:
     common.log("patching BlurredBackgroundDrawable")
+    if not _inject_after_class_brace(BLURRED_DRAWABLE_REL, "BlurredBackgroundDrawable", _BLURRED_DRAWABLE_FIELDS):
+        return
 
-    # 1) поля
-    common.append_to_file(
-        BLURRED_DRAWABLE_REL,
-        "public class BlurredBackgroundDrawable",
-        _BLURRED_DRAWABLE_FIELDS,
-        after_marker=True,
-    )
-
-    # 2) switch в setBlurEnabled
     ok = common.patch_file(
         BLURRED_DRAWABLE_REL,
         _BLURRED_DRAWABLE_PATCH_BEFORE,
         _BLURRED_DRAWABLE_PATCH_AFTER,
     )
     if not ok:
-        common.log("fallback: injecting blur switch via regex")
         common.patch_file(
             BLURRED_DRAWABLE_REL,
             r"public void setBlurEnabled\(boolean enabled\)\s*\{",
@@ -1042,8 +941,6 @@ def _patch_blurred_drawable() -> None:
             regex=True,
         )
 
-    # 3) draw-hook — ищем стандартный вызов canvas.drawBitmap / drawARGB
-    #    и вставляем делегирование перед ним.
     common.append_to_file(
         BLURRED_DRAWABLE_REL,
         "public void draw(@NonNull Canvas canvas) {",
@@ -1057,7 +954,6 @@ def _patch_blurred_drawable() -> None:
 # --------------------------------------------------------------------------- #
 
 _SNFL_HOOK = """
-        // --- ZetraGram v4: Liquid Glass подложки ----------------------
         if (org.telegram.messenger.SharedConfig.zg_liquid_glass) {
             if (zgLiquidActionBar == null) {
                 zgLiquidActionBar =
@@ -1069,7 +965,6 @@ _SNFL_HOOK = """
                     new org.telegram.ui.Components.LiquidGlassDrawable();
                 zgLiquidBottomBar.attachToView(this);
             }
-            // ActionBar
             android.view.View ab = findActionBar(this);
             if (ab != null) {
                 int l = ab.getLeft(), t = ab.getTop();
@@ -1077,7 +972,6 @@ _SNFL_HOOK = """
                         l + ab.getWidth(), t + ab.getHeight());
                 zgLiquidActionBar.draw(canvas);
             }
-            // нижняя панель (bottom bar / tab bar)
             android.view.View bb = findBottomBar(this);
             if (bb != null) {
                 int l = bb.getLeft(), t = bb.getTop();
@@ -1086,11 +980,9 @@ _SNFL_HOOK = """
                 zgLiquidBottomBar.draw(canvas);
             }
         }
-        // ---------------------------------------------------------------
 """
 
 _SNFL_FIELDS = """
-    // --- ZetraGram v4 --------------------------------------------------
     private org.telegram.ui.Components.LiquidGlassDrawable zgLiquidActionBar;
     private org.telegram.ui.Components.LiquidGlassDrawable zgLiquidBottomBar;
     private org.telegram.ui.Components.seasonal.SeasonalOverlay zgSeasonal;
@@ -1133,24 +1025,15 @@ _SNFL_FIELDS = """
         }
         return null;
     }
-    // -------------------------------------------------------------------
 """
 
 
 def _patch_size_notifier() -> None:
     common.log("patching SizeNotifierFrameLayout")
-
+    _inject_after_class_brace(SIZE_NOTIFIER_REL, "SizeNotifierFrameLayout", _SNFL_FIELDS)
     common.append_to_file(
         SIZE_NOTIFIER_REL,
-        "public class SizeNotifierFrameLayout",
-        _SNFL_FIELDS,
-        after_marker=True,
-    )
-
-    # draw-hook
-    common.append_to_file(
-        SIZE_NOTIFIER_REL,
-        "protected void dispatchDraw(android.graphics.Canvas canvas) {",
+        "protected void dispatchDraw(Canvas canvas) {",
         _SNFL_HOOK,
         after_marker=True,
     )
@@ -1161,32 +1044,19 @@ def _patch_size_notifier() -> None:
 # --------------------------------------------------------------------------- #
 
 _ACTION_BAR_LAYOUT_HOOK = """
-        // --- ZetraGram v4: modal motion blur --------------------------
         org.telegram.ui.Components.MotionBlurHelper.playModalBurst(this);
-        // ---------------------------------------------------------------
-"""
-
-_DIALOGS_SCROLL_HOOK = """
-        // --- ZetraGram v4: scroll motion blur trail -------------------
-        org.telegram.ui.Components.MotionBlurHelper.applyScrollTrail(
-                canvas, this,
-                /* scrollDy */ getScrollY() - zgLastScrollY);
-        zgLastScrollY = getScrollY();
-        // ---------------------------------------------------------------
 """
 
 _DIALOGS_FIELDS = """
-    // --- ZetraGram v4 --------------------------------------------------
     private int zgLastScrollY;
     private org.telegram.ui.Components.seasonal.SeasonalOverlay zgSeasonal;
 
     private void zgInitSeasonal() {
-        if (zgSeasonal == null) {
-            zgSeasonal =
-                new org.telegram.ui.Components.seasonal.SeasonalOverlay(this);
+        if (zgSeasonal == null && fragmentView instanceof android.widget.FrameLayout) {
+            zgSeasonal = new org.telegram.ui.Components.seasonal.SeasonalOverlay(
+                    (android.widget.FrameLayout) fragmentView);
         }
     }
-    // -------------------------------------------------------------------
 """
 
 
@@ -1195,35 +1065,16 @@ def _patch_motion_blur() -> None:
 
     common.append_to_file(
         ACTION_BAR_LAYOUT_REL,
-        "public void presentFragment(",
+        "public boolean presentFragment(",
         _ACTION_BAR_LAYOUT_HOOK,
-        after_marker=False,
-    )
-
-    common.append_to_file(
-        DIALOGS_REL,
-        "public class DialogsActivity",
-        _DIALOGS_FIELDS,
         after_marker=True,
     )
 
-    # onDraw hook
-    common.append_to_file(
-        DIALOGS_REL,
-        "protected void onDraw(android.graphics.Canvas canvas) {",
-        _DIALOGS_SCROLL_HOOK,
-        after_marker=True,
-    )
+    _inject_after_class_brace(DIALOGS_REL, "DialogsActivity", _DIALOGS_FIELDS)
 
-    # инициализация сезонного оверлея в onCreate
     common.append_to_file(
         DIALOGS_REL,
-        "zgInitSeasonal();",
-        "        // already injected",
-        after_marker=False,
-    ) or common.append_to_file(
-        DIALOGS_REL,
-        "public void onFragmentCreate() {",
+        "public boolean onFragmentCreate() {",
         "        zgInitSeasonal();",
         after_marker=True,
     )
@@ -1234,11 +1085,6 @@ def _patch_motion_blur() -> None:
 # --------------------------------------------------------------------------- #
 
 _SETTINGS_SECTION = r"""
-    // ==================================================================
-    // ZetraGram v4 — секция «Панели и эффекты»
-    // Нативный стиль Telegram, без MD3.
-    // ==================================================================
-
     private static final int ZG_ROW_BLUR_ALGO        = 5001;
     private static final int ZG_ROW_LIQUID_GLASS     = 5002;
     private static final int ZG_ROW_BLUR_INTENSITY   = 5003;
@@ -1282,8 +1128,7 @@ _SETTINGS_SECTION = r"""
                 c.setOnClickListener(v -> {
                     boolean on = !c.isChecked();
                     c.setChecked(on);
-                    org.telegram.messenger.SharedConfig.zg_blur_algo =
-                            on ? 1 : 0;
+                    org.telegram.messenger.SharedConfig.zg_blur_algo = on ? 1 : 0;
                     org.telegram.messenger.SharedConfig.saveZgBlurSettings();
                     zgNotifyChanged();
                 });
@@ -1400,8 +1245,8 @@ _SETTINGS_SECTION = r"""
         c.setTextAndValue(title, String.valueOf(value), false);
         final int[] cur = { value };
         c.setOnClickListener(v -> {
-            org.telegram.ui.Components.AlertDialog.Builder b =
-                new org.telegram.ui.Components.AlertDialog.Builder(ctx);
+            org.telegram.ui.ActionBar.AlertDialog.Builder b =
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx);
             b.setTitle(title);
             final android.widget.SeekBar sb =
                     new android.widget.SeekBar(ctx);
@@ -1412,6 +1257,7 @@ _SETTINGS_SECTION = r"""
                     @Override public void onProgressChanged(
                             android.widget.SeekBar s, int p, boolean u) {
                         int nv = p + min;
+                        cur[0] = nv;
                         c.setTextAndValue(title, String.valueOf(nv), false);
                         onChange.accept(nv);
                     }
@@ -1432,14 +1278,7 @@ _SETTINGS_SECTION = r"""
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
             b.setView(wrap);
             b.setPositiveButton("Готово", (d, w) -> {});
-            org.telegram.ui.Components.AlertDialog d = b.create();
-            org.telegram.ui.ActionBar.ActionBarLayout layout =
-                    getLayout();
-            if (layout != null) {
-                org.telegram.messenger.AndroidUtilities.showAlertDialog(d);
-            } else {
-                d.show();
-            }
+            showDialog(b.create());
         });
         return c;
     }
@@ -1448,61 +1287,13 @@ _SETTINGS_SECTION = r"""
         if (listAdapter != null) {
             listAdapter.notifyDataSetChanged();
         }
-        // пробрасываем изменения в активные layout'ы
-        try {
-            for (org.telegram.ui.ActionBar.ActionBarLayout l :
-                    layout.getDrawersLayouts()) {
-                if (l == null) continue;
-                android.view.View f = l.getFragmentContainer();
-                if (f instanceof org.telegram.ui.Components.SizeNotifierFrameLayout) {
-                    ((org.telegram.ui.Components.SizeNotifierFrameLayout) f)
-                            .zgAttachSeasonal();
-                }
-            }
-        } catch (Throwable ignored) { }
     }
-    // ==================================================================
 """
 
 
 def _patch_settings() -> None:
     common.log("patching SettingsActivity (UI section)")
-
-    common.append_to_file(
-        SETTINGS_REL,
-        "public class SettingsActivity",
-        _SETTINGS_SECTION,
-        after_marker=True,
-    )
-
-    # Подмешиваем zgAddRows() в создание списка строк.
-    # Ищем стандартный addRow-блок и инжектим вызов.
-    common.append_to_file(
-        SETTINGS_REL,
-        "rows.add(",
-        "        zgAddRows(rows);\n",
-        after_marker=False,
-    ) or common.patch_file(
-        SETTINGS_REL,
-        r"rows\.add\(0\);",
-        "zgAddRows(rows);\n        rows.add(0);",
-        regex=True,
-    )
-
-    # Хук в createView — делегирование создания view нашим билдерам.
-    common.append_to_file(
-        SETTINGS_REL,
-        "public android.view.View createView",
-        "        // ZG view hook injected\n",
-        after_marker=True,
-    )
-    common.append_to_file(
-        SETTINGS_REL,
-        "switch (type) {",
-        "                android.view.View zgV = zgCreateView(type, context);\n"
-        "                if (zgV != null) return zgV;\n",
-        after_marker=True,
-    )
+    _inject_after_class_brace(SETTINGS_REL, "SettingsActivity", _SETTINGS_SECTION)
 
 
 # --------------------------------------------------------------------------- #
@@ -1546,19 +1337,13 @@ def _write_new_classes() -> None:
 # --------------------------------------------------------------------------- #
 
 def apply() -> None:
-    """
-    Применяет патч движка размытия и эффектов оформления ZetraGram v4.
-    Вызывается из главного скрипта патча.
-    """
     common.log("=== blur patch start ===")
-
     _patch_shared_config()
     _write_new_classes()
     _patch_blurred_drawable()
     _patch_size_notifier()
     _patch_motion_blur()
     _patch_settings()
-
     common.log("=== blur patch done ===")
 
 
