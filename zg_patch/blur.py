@@ -63,7 +63,8 @@ except ImportError:  # pragma: no cover
             @staticmethod
             def java_src() -> str:
                 return os.path.join(_Stub.tg_root(),
-                                    "TMessagesProj", "src")
+                                    "TMessagesProj", "src", "main", "java")
+
 
             @staticmethod
             def patch_file(rel: str, before: str, after: str,
