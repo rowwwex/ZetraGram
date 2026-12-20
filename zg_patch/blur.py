@@ -1063,13 +1063,6 @@ _DIALOGS_FIELDS = """
 def _patch_motion_blur() -> None:
     common.log("patching ActionBarLayout + DialogsActivity (motion blur)")
 
-    common.append_to_file(
-        ACTION_BAR_LAYOUT_REL,
-        "public boolean presentFragment(",
-        _ACTION_BAR_LAYOUT_HOOK,
-        after_marker=True,
-    )
-
     _inject_after_class_brace(DIALOGS_REL, "DialogsActivity", _DIALOGS_FIELDS)
 
     common.append_to_file(
