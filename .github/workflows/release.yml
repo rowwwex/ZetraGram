@@ -88,9 +88,7 @@ jobs:
 
           git config user.name "builder"
           git config user.email "builder@localhost"
-          git remote add upstream https://github.com || true
-          git fetch upstream main && git merge upstream/main -X ours --no-edit || true
-          
+                    
           pip install -q Pillow
           python3 zg_patch/apply.py
 
