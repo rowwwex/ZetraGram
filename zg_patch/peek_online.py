@@ -43,23 +43,30 @@ def _safe_write(path: str, content: str) -> bool:
 
 
 def _safe_patch(path: str, marker: str, snippet: str, before: bool = False) -> bool:
-    """Вставляет snippet рядом с marker (до или после)."""
+    """Вставляет snippet рядом с marker (для объявлений классов — строго после открывающей '{')."""
     if not os.path.exists(path):
         print(f"[peek_online] ! file not found: {path}")
         return False
     try:
         with open(path, "r", encoding="utf-8") as f:
             src = f.read()
-        if marker in src and "PeekOnlineHelper" in src:
-            # Уже пропатчено
+        if snippet.strip() in src:
             return True
-        if marker not in src:
+        idx = src.find(marker)
+        if idx == -1:
             print(f"[peek_online] ! marker not found in {path}")
             return False
-        if before:
-            new_src = src.replace(marker, snippet + "\n" + marker, 1)
+        if marker.startswith("public class "):
+            brace_idx = src.find("{", idx)
+            if brace_idx == -1:
+                return False
+            insert_pos = brace_idx + 1
+            new_src = src[:insert_pos] + "\n" + snippet + "\n" + src[insert_pos:]
+        elif before:
+            new_src = src[:idx] + snippet + "\n" + src[idx:]
         else:
-            new_src = src.replace(marker, marker + "\n" + snippet, 1)
+            end_idx = idx + len(marker)
+            new_src = src[:end_idx] + "\n" + snippet + "\n" + src[end_idx:]
         with open(path, "w", encoding="utf-8") as f:
             f.write(new_src)
         return True
