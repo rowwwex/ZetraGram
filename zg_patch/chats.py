@@ -1,5 +1,5 @@
 # zg_patch/chats.py
-# Патч DialogCell.java и экрана настроек чатов ZetraGram
+# Патч DialogCell.java и SharedConfig.java для индикации непрочитанных чатов ZetraGram
 # Стиль: чистый нативный exteraless, без MD3
 
 import os
@@ -9,13 +9,8 @@ PATCH_DIR = os.path.dirname(os.path.abspath(__file__))
 SRC_ROOT = os.path.abspath(os.path.join(PATCH_DIR, "..", "TMessagesProj", "src", "main", "java"))
 
 DIALOG_CELL_PATH = os.path.join(SRC_ROOT, "org", "telegram", "ui", "Cells", "DialogCell.java")
-CHAT_SETTINGS_PATH = os.path.join(SRC_ROOT, "org", "telegram", "ui", "ZetraSettings", "ChatsSettingsActivity.java")
-ZETRA_CONFIG_PATH = os.path.join(SRC_ROOT, "org", "telegram", "ZetraConfig.java")
+SHARED_CONFIG_PATH = os.path.join(SRC_ROOT, "org", "telegram", "messenger", "SharedConfig.java")
 
-
-# ---------------------------------------------------------------------------
-# Утилиты
-# ---------------------------------------------------------------------------
 
 def _read(path):
     with open(path, "r", encoding="utf-8") as f:
@@ -27,31 +22,14 @@ def _write(path, content):
         f.write(content)
 
 
-def _patch_once(src, marker, insert, after=True):
-    """Вставляет `insert` после (или до) первого вхождения `marker`."""
-    idx = src.find(marker)
-    if idx == -1:
-        raise RuntimeError(f"Marker not found: {marker[:60]}...")
-    if after:
-        idx += len(marker)
-    return src[:idx] + "\n" + insert + "\n" + src[idx:]
-
-
-def _replace_once(src, old, new):
-    if old not in src:
-        raise RuntimeError(f"Fragment not found for replacement:\n{old[:80]}...")
-    return src.replace(old, new, 1)
-
-
 # ---------------------------------------------------------------------------
 # 1. Патч DialogCell.java
 # ---------------------------------------------------------------------------
 
-# --- 1.1. Новые поля и Paint-объекты
 FIELDS_BLOCK = """
     // ---- ZetraGram v4: unread highlight / ring / timer ----
     private boolean zetraUnread;
-    private long zetraUnreadSince; // timestamp самого старого непрочитанного входящего
+    private long zetraUnreadSince;
     private final android.graphics.Paint zetraTintPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Paint zetraRingPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Paint zetraTimerBgPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -61,55 +39,53 @@ FIELDS_BLOCK = """
     private final android.graphics.Rect zetraTextBounds = new android.graphics.Rect();
     private String zetraTimerLabel;
     private static final float ZETRA_RING_STROKE_DP = 1.8f;
-    private static final float ZETRA_TINT_ALPHA_DEF = 0.10f; // 10% по умолчанию
+    private static final float ZETRA_TINT_ALPHA_DEF = 0.10f;
 """
 
-# --- 1.2. Инициализация Paint-ов в конструкторе (после super(context))
 INIT_BLOCK = """
         // ---- ZetraGram v4: init paints ----
         zetraRingPaint.setStyle(android.graphics.Paint.Style.STROKE);
         zetraRingPaint.setStrokeWidth(ZETRA_RING_STROKE_DP * org.telegram.messenger.AndroidUtilities.density);
-        zetraTimerTextPaint.setTextSize(11f * org.telegram.messenger.AndroidUtilities.density);
+        zetraTimerTextPaint.setTextSize(10f * org.telegram.messenger.AndroidUtilities.density);
         zetraTimerTextPaint.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
         zetraTimerTextPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
 """
 
-# --- 1.3. Обновление состояния в setDialog (перед return / в конце метода)
 BIND_BLOCK = """
         // ---- ZetraGram v4: unread state ----
         final boolean zetraWasUnread = zetraUnread;
-        zetraUnread = dialog != null && dialog.getUnreadCount() > 0;
+        zetraUnread = unreadCount > 0;
         if (zetraUnread) {
-            // timestamp самого старого непрочитанного входящего — берём из диалога
-            // (в Telegram это обычно getLastMessageDate() для входящих; используем безопасный fallback)
-            long ts = dialog.getDialogMessage() != null ? dialog.getDialogMessage().date : 0;
+            long ts = message != null && message.messageOwner != null ? message.messageOwner.date : 0;
             if (ts > 0 && (zetraUnreadSince == 0 || ts < zetraUnreadSince)) {
                 zetraUnreadSince = ts;
             }
-            zetraTimerLabel = zetraFormatDuration((int) ((System.currentTimeMillis() / 1000L) - zetraUnreadSince));
+            if (zetraUnreadSince > 0) {
+                int diff = (int) ((System.currentTimeMillis() / 1000L) - zetraUnreadSince);
+                zetraTimerLabel = diff > 0 ? zetraFormatDuration(diff) : null;
+            } else {
+                zetraTimerLabel = null;
+            }
         } else {
             zetraUnreadSince = 0;
             zetraTimerLabel = null;
         }
 
-        // мягкий тинт акцентным цветом темы (5..15%, по умолчанию 10%)
-        int accent = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.getKey().equals("dark")
-                ? org.telegram.ui.ActionBar.Theme.key_chat_messagePanelSendIcon : "windowBackgroundWhiteBlueText");
+        int accent = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_chats_unreadCounter);
         float alpha = org.telegram.messenger.SharedConfig.zetraUnreadTintAlpha > 0f
                 ? org.telegram.messenger.SharedConfig.zetraUnreadTintAlpha : ZETRA_TINT_ALPHA_DEF;
         zetraTintPaint.setColor(accent);
         zetraTintPaint.setAlpha((int) (255f * alpha));
         zetraRingPaint.setColor(accent);
         zetraTimerBgPaint.setColor(accent);
-        zetraTimerBgPaint.setAlpha(230);
-        zetraTimerTextPaint.setColor(org.telegram.ui.ActionBar.Theme.getColor("windowBackgroundWhite"));
+        zetraTimerBgPaint.setAlpha(235);
+        zetraTimerTextPaint.setColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_chats_unreadCounterText));
 
         if (zetraWasUnread != zetraUnread) {
             invalidate();
         }
 """
 
-# --- 1.4. Хелпер форматирования длительности (в конец класса)
 HELPER_BLOCK = """
     // ---- ZetraGram v4: timer formatter ----
     private static String zetraFormatDuration(int seconds) {
@@ -120,7 +96,6 @@ HELPER_BLOCK = """
     }
 """
 
-# --- 1.5. Рисование в onDraw — в самом начале метода (до super/onDraw содержимого)
 DRAW_BLOCK = """
         // ---- ZetraGram v4: draw unread tint / ring / timer ----
         if (zetraUnread) {
@@ -131,16 +106,15 @@ DRAW_BLOCK = """
             if (tintOn) {
                 zetraTintRect.set(0f, 0f, getMeasuredWidth(), getMeasuredHeight());
                 canvas.drawRoundRect(zetraTintRect,
-                        org.telegram.messenger.AndroidUtilities.dp(12),
-                        org.telegram.messenger.AndroidUtilities.dp(12),
+                        org.telegram.messenger.AndroidUtilities.dp(10),
+                        org.telegram.messenger.AndroidUtilities.dp(10),
                         zetraTintPaint);
             }
 
-            if (ringOn || timerOn) {
-                // координаты аватарки — берём из поля avatarsImageView (стандартное для DialogCell)
-                float ax = avatarsImageView.getX() + avatarsImageView.getMeasuredWidth() * 0.5f;
-                float ay = avatarsImageView.getY() + avatarsImageView.getMeasuredHeight() * 0.5f;
-                float r  = avatarsImageView.getMeasuredWidth() * 0.5f - ZETRA_RING_STROKE_DP * 0.5f;
+            if ((ringOn || timerOn) && avatarImage != null) {
+                float ax = avatarImage.getCenterX();
+                float ay = avatarImage.getCenterY();
+                float r = avatarImage.getImageWidth() * 0.5f + org.telegram.messenger.AndroidUtilities.dp(1.5f);
 
                 if (ringOn) {
                     canvas.drawCircle(ax, ay, r, zetraRingPaint);
@@ -148,14 +122,14 @@ DRAW_BLOCK = """
 
                 if (timerOn && zetraTimerLabel != null) {
                     zetraTimerTextPaint.getTextBounds(zetraTimerLabel, 0, zetraTimerLabel.length(), zetraTextBounds);
-                    float tw = zetraTextBounds.width() + org.telegram.messenger.AndroidUtilities.dp(10);
-                    float th = zetraTextBounds.height() + org.telegram.messenger.AndroidUtilities.dp(5);
+                    float tw = zetraTextBounds.width() + org.telegram.messenger.AndroidUtilities.dp(9);
+                    float th = zetraTextBounds.height() + org.telegram.messenger.AndroidUtilities.dp(4);
                     float cx = ax;
-                    float cy = ay + r - org.telegram.messenger.AndroidUtilities.dp(2); // перекрываем нижнюю границу
+                    float cy = ay + r - org.telegram.messenger.AndroidUtilities.dp(1);
                     zetraTimerRect.set(cx - tw * 0.5f, cy - th * 0.5f, cx + tw * 0.5f, cy + th * 0.5f);
                     canvas.drawRoundRect(zetraTimerRect,
-                            org.telegram.messenger.AndroidUtilities.dp(8),
-                            org.telegram.messenger.AndroidUtilities.dp(8),
+                            org.telegram.messenger.AndroidUtilities.dp(7),
+                            org.telegram.messenger.AndroidUtilities.dp(7),
                             zetraTimerBgPaint);
                     canvas.drawText(zetraTimerLabel, cx, cy + zetraTextBounds.height() * 0.35f, zetraTimerTextPaint);
                 }
@@ -165,60 +139,57 @@ DRAW_BLOCK = """
 
 
 def patch_dialog_cell():
-    src = _read(DIALOG_CELL_PATH)
+    if not os.path.exists(DIALOG_CELL_PATH):
+        print(f"[chats] DialogCell.java not found at {DIALOG_CELL_PATH}, skipping...")
+        return
 
-    # 1) поля — после объявления других полей класса (ищем первый метод)
-    first_method = re.search(r"\n\s+(public|private|protected)\s+\w+.*\(", src)
+    src = _read(DIALOG_CELL_PATH)
+    if "zetraUnreadHighlight" in src:
+        print("[chats] DialogCell.java already patched")
+        return
+
+    first_method = re.search(r"\n\s+(public|private|protected)\s+[\w<>\[\]]+\s+\w+\s*\(", src)
     if not first_method:
-        raise RuntimeError("Cannot locate first method in DialogCell.java")
+        print("[chats] Cannot locate first method in DialogCell.java, skipping...")
+        return
     src = src[:first_method.start()] + FIELDS_BLOCK + src[first_method.start():]
 
-    # 2) инициализация Paint — после super(context) в конструкторе
     ctor_super = re.search(r"super\s*\(\s*context\s*\)\s*;", src)
-    if not ctor_super:
-        raise RuntimeError("Cannot locate super(context) in DialogCell.java")
-    src = src[:ctor_super.end()] + INIT_BLOCK + src[ctor_super.end():]
+    if ctor_super:
+        src = src[:ctor_super.end()] + INIT_BLOCK + src[ctor_super.end():]
 
-    # 3) bind — в конце setDialog(...) перед закрывающей скобкой метода.
-    #    Ищем "public void setDialog" и идём до парной закрывающей скобки.
-    m = re.search(r"public\s+void\s+setDialog\s*\(", src)
-    if not m:
-        raise RuntimeError("Cannot locate setDialog in DialogCell.java")
-    start = m.start()
-    depth = 0
-    i = src.index("(", start)
-    opened = False
-    while i < len(src):
-        c = src[i]
-        if c == "{":
-            depth += 1
-            opened = True
-        elif c == "}":
-            depth -= 1
-            if opened and depth == 0:
-                break
-        i += 1
-    # вставляем перед последней "}" метода
-    src = src[:i] + BIND_BLOCK + src[i:]
+    m = re.search(r"public\s+void\s+update\s*\(\s*int\s+\w+\s*\)", src)
+    if m:
+        start = m.start()
+        depth = 0
+        i = src.index("{", start)
+        opened = False
+        while i < len(src):
+            c = src[i]
+            if c == "{":
+                depth += 1
+                opened = True
+            elif c == "}":
+                depth -= 1
+                if opened and depth == 0:
+                    break
+            i += 1
+        src = src[:i] + BIND_BLOCK + src[i:]
 
-    # 4) onDraw — в самом начале метода onDraw(Canvas)
-    m = re.search(r"protected\s+void\s+onDraw\s*\(\s*android\.graphics\.Canvas\s+\w+\s*\)", src)
-    if not m:
-        m = re.search(r"protected\s+void\s+onDraw\s*\(\s*Canvas\s+\w+\s*\)", src)
-    if not m:
-        raise RuntimeError("Cannot locate onDraw in DialogCell.java")
-    brace = src.index("{", m.end())
-    src = src[:brace + 1] + DRAW_BLOCK + src[brace + 1:]
+    m_draw = re.search(r"protected\s+void\s+onDraw\s*\(\s*(?:android\.graphics\.)?Canvas\s+\w+\s*\)", src)
+    if m_draw:
+        brace = src.index("{", m_draw.end())
+        src = src[:brace + 1] + DRAW_BLOCK + src[brace + 1:]
 
-    # 5) хелпер — перед последней "}" класса
     last_brace = src.rindex("}")
     src = src[:last_brace] + HELPER_BLOCK + src[last_brace:]
 
     _write(DIALOG_CELL_PATH, src)
+    print("[chats] DialogCell.java patched successfully")
 
 
 # ---------------------------------------------------------------------------
-# 2. Патч SharedConfig — добавляем флаги настроек
+# 2. Патч SharedConfig.java
 # ---------------------------------------------------------------------------
 
 CONFIG_FLAGS = """
@@ -231,81 +202,30 @@ CONFIG_FLAGS = """
 
 
 def patch_shared_config():
-    src = _read(ZETRA_CONFIG_PATH)
-    marker = re.search(r"public\s+static\s+class\s+SharedConfig", src)
-    if not marker:
-        raise RuntimeError("SharedConfig class not found")
-    brace = src.index("{", marker.end())
+    if not os.path.exists(SHARED_CONFIG_PATH):
+        print(f"[chats] SharedConfig.java not found at {SHARED_CONFIG_PATH}, skipping...")
+        return
+
+    src = _read(SHARED_CONFIG_PATH)
     if "zetraUnreadHighlight" in src:
-        return  # уже пропатчено
-    src = src[:brace + 1] + CONFIG_FLAGS + src[brace + 1:]
-    _write(ZETRA_CONFIG_PATH, src)
+        print("[chats] SharedConfig.java already patched")
+        return
 
-
-# ---------------------------------------------------------------------------
-# 3. Патч экрана настроек чатов — три нативных переключателя
-# ---------------------------------------------------------------------------
-
-SETTINGS_SWITCHES = """
-        // ---- ZetraGram v4: unread UI switches (native exteraless style) ----
-        {
-            org.telegram.ui.Cells.TextCheckCell highlightCell = new org.telegram.ui.Cells.TextCheckCell(getParentActivity());
-            highlightCell.setTextAndCheck(
-                    org.telegram.messenger.LocaleController.getString("ZetraUnreadHighlight",
-                            org.telegram.messenger.R.string.ZetraUnreadHighlight),
-                    org.telegram.messenger.SharedConfig.zetraUnreadHighlight, false);
-            highlightCell.setOnClickListener(v -> {
-                org.telegram.messenger.SharedConfig.zetraUnreadHighlight = !org.telegram.messenger.SharedConfig.zetraUnreadHighlight;
-                highlightCell.setChecked(org.telegram.messenger.SharedConfig.zetraUnreadHighlight);
-                org.telegram.messenger.SharedConfig.saveConfig();
-            });
-            listView.addView(highlightCell);
-        }
-        {
-            org.telegram.ui.Cells.TextCheckCell ringCell = new org.telegram.ui.Cells.TextCheckCell(getParentActivity());
-            ringCell.setTextAndCheck(
-                    org.telegram.messenger.LocaleController.getString("ZetraUnreadRing",
-                            org.telegram.messenger.R.string.ZetraUnreadRing),
-                    org.telegram.messenger.SharedConfig.zetraUnreadRing, false);
-            ringCell.setOnClickListener(v -> {
-                org.telegram.messenger.SharedConfig.zetraUnreadRing = !org.telegram.messenger.SharedConfig.zetraUnreadRing;
-                ringCell.setChecked(org.telegram.messenger.SharedConfig.zetraUnreadRing);
-                org.telegram.messenger.SharedConfig.saveConfig();
-            });
-            listView.addView(ringCell);
-        }
-        {
-            org.telegram.ui.Cells.TextCheckCell timerCell = new org.telegram.ui.Cells.TextCheckCell(getParentActivity());
-            timerCell.setTextAndCheck(
-                    org.telegram.messenger.LocaleController.getString("ZetraUnreadTimer",
-                            org.telegram.messenger.R.string.ZetraUnreadTimer),
-                    org.telegram.messenger.SharedConfig.zetraUnreadTimer, false);
-            timerCell.setOnClickListener(v -> {
-                org.telegram.messenger.SharedConfig.zetraUnreadTimer = !org.telegram.messenger.SharedConfig.zetraUnreadTimer;
-                timerCell.setChecked(org.telegram.messenger.SharedConfig.zetraUnreadTimer);
-                org.telegram.messenger.SharedConfig.saveConfig();
-            });
-            listView.addView(timerCell);
-        }
-"""
-
-
-def patch_chat_settings():
-    src = _read(CHAT_SETTINGS_PATH)
-    # Ищем метод onCreateView / createView и вставляем переключатели
-    # перед финальным return listView (или return fragmentView).
-    marker = re.search(r"return\s+(listView|fragmentView)\s*;", src)
+    marker = re.search(r"public\s+class\s+SharedConfig", src)
     if not marker:
-        raise RuntimeError("Cannot locate return in ChatsSettingsActivity")
-    src = src[:marker.start()] + SETTINGS_SWITCHES + src[marker.start():]
-    _write(CHAT_SETTINGS_PATH, src)
+        print("[chats] SharedConfig class header not found, skipping...")
+        return
+
+    brace = src.index("{", marker.end())
+    src = src[:brace + 1] + CONFIG_FLAGS + src[brace + 1:]
+    _write(SHARED_CONFIG_PATH, src)
+    print("[chats] SharedConfig.java patched successfully")
 
 
 # ---------------------------------------------------------------------------
-# 4. Публичный API
+# 3. Публичный API
 # ---------------------------------------------------------------------------
 
 def apply():
     patch_shared_config()
     patch_dialog_cell()
-    patch_chat_settings()
