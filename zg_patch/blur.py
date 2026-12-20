@@ -337,20 +337,20 @@ public class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("size", boundsF.width(), boundsF.height());
         shader.setFloatUniform("time", time);
 
-        shader.addChildShader("content", new BitmapShader(
+        shader.setInputShader("content", new BitmapShader(
                 createTintedBitmap((int) boundsF.width(),
                                    (int) boundsF.height()),
                 Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
 
         Shader bg = captureBackgroundShader();
         if (bg != null) {
-            shader.addChildShader("background", bg);
+            shader.setInputShader("background", bg);
         } else {
-            shader.addChildShader("background", new BitmapShader(
+            shader.setInputShader("background", new BitmapShader(
                     createTintedBitmap((int) boundsF.width(),
                                        (int) boundsF.height()),
                     Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        }
+        }     
 
         paint.setShader(shader);
         canvas.drawRect(boundsF, paint);
@@ -1277,8 +1277,8 @@ _SETTINGS_SECTION = r"""
     }
 
     private void zgNotifyChanged() {
-        if (listAdapter != null) {
-            listAdapter.notifyDataSetChanged();
+        if (listView != null && listView.getAdapter() != null) {
+            listView.getAdapter().notifyDataSetChanged();
         }
     }
 """
