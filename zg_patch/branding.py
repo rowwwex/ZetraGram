@@ -82,10 +82,10 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
             return;
         }}
         String url = null;
-        if (position == exteralessRow) url = "https://github.com/rowwwex/ZetraGram";
-        else if (position == telegramRow) url = "https://t.me/ZetraGram";
-        else if (position == githubRow) url = "https://github.com/rowwwex/ZetraGram";
-        else if (position == geminiRow) url = "https://gemini.google.com/app";
+        if (position == exteralessRow) url = "https://github.com";
+        else if (position == telegramRow) url = "https://t.me";
+        else if (position == githubRow) url = "https://github.com";
+        else if (position == geminiRow) url = "https://google.com";
         else if (position == claudeRow) url = "https://claude.ai";
         else if (position == chatgptRow) url = "https://chatgpt.com";
         if (url != null) {{
@@ -160,31 +160,31 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                     
                     # 2. Инициализация строк в updateRows()
                     s = s.replace('appearanceRow = addRow("appearance");', 
-                                  'headerRow = addRow("header");\n        updateBannerRow = app.exteraless.settings.ZgBadgeStore.hasUpdate() ? addRow("updateBanner") : -1;\n        changelogRow = addRow("changelog");\n        moreHeaderRow = addRow("moreHeader");\n        forkInfoRow = addRow("forkInfo");\n        forkDividerRow = addRow();\n        appearanceRow = addRow("appearance");\n        profileCustRow = addRow("zg_prof_cust");\n        zgAccountRow = addRow("zg_account");\n        sgThemesRow = addRow("sg_themes");\n        adminPanelRow = app.exteraless.settings.ForkInfoActivity.isOwnerAccount() ? addRow("zg_admin") : -1;')
+                                  'headerRow = addRow("header");\n        updateBannerRow = -1;\n        changelogRow = addRow("changelog");\n        moreHeaderRow = addRow("moreHeader");\n        forkInfoRow = addRow("forkInfo");\n        forkDividerRow = addRow();\n        appearanceRow = addRow("appearance");\n        profileCustRow = addRow("zg_prof_cust");\n        zgAccountRow = addRow("zg_account");\n        sgThemesRow = addRow("sg_themes");\n        adminPanelRow = app.exteraless.settings.ForkInfoActivity.isOwnerAccount() ? addRow("zg_admin") : -1;')
                     
                     # 3. Обработка нажатий (onItemClick)
-                    s = s.replace('if (position == generalRow) {', 
-                                  'if (position == updateBannerRow) {\n            app.exteraless.settings.ZgBadgeStore.showWhatsNewDialog(getParentActivity());\n            app.exteraless.settings.ZgBadgeStore.markUpdateSeen();\n        } else if (position == changelogRow) {\n            app.exteraless.settings.ZgBadgeStore.showWhatsNewDialog(getParentActivity());\n        } else if (position == forkInfoRow) {\n            presentFragment(new app.exteraless.settings.ForkInfoActivity());\n        } else if (position == profileCustRow) {\n            presentFragment(new app.exteraless.settings.ZgProfileCustomizeActivity());\n        } else if (position == zgAccountRow) {\n            presentFragment(new app.exteraless.settings.ZgAccountActivity());\n        } else if (position == sgThemesRow) {\n            presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());\n        } else if (position == adminPanelRow) {\n            presentFragment(new app.exteraless.settings.ZgControlActivity());\n        } else if (position == generalRow) {', 1)
-                    
+                    s = s.replace('if (position == generalRow) {',
+                                  'if (position == updateBannerRow) {\n            app.exteraless.settings.ZgBadgeStore.showWhatsNewDialog(getParentActivity());\n        } else if (position == changelogRow) {\n            app.exteraless.settings.ZgBadgeStore.showWhatsNewDialog(getParentActivity());\n        } else if (position == forkInfoRow) {\n            presentFragment(new app.exteraless.settings.ForkInfoActivity());\n        } else if (position == profileCustRow) {\n            presentFragment(new app.exteraless.settings.ZgProfileCustomizeActivity());\n        } else if (position == zgAccountRow) {\n            presentFragment(new app.exteraless.settings.ZgAccountActivity());\n        } else if (position == sgThemesRow) {\n            presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());\n        } else if (position == adminPanelRow) {\n            presentFragment(new app.exteraless.settings.ZgControlActivity());\n        } else if (position == generalRow) {', 1)
+
                     # 4. Отрисовка ячеек (onBindViewHolder для TextCell)
                     s = re.sub(r'(TextCell\s+cell\s*=\s*\(TextCell\)\s*holder\.itemView;\s*)if\s*\(\s*position\s*==\s*generalRow\s*\)\s*\{',
                                r'\1if (position == updateBannerRow) {\n                        cell.setTextAndIcon("Об обновлении", R.drawable.msg_info, true);\n                    } else if (position == changelogRow) {\n                        cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("О форке", R.drawable.msg_info, false);\n                    } else if (position == profileCustRow) {\n                        cell.setTextAndIcon("Кастомизация профиля", R.drawable.msg_openprofile, true);\n                    } else if (position == zgAccountRow) {\n                        cell.setTextAndIcon("Аккаунт ZetraGram", R.drawable.msg_bot, true);\n                    } else if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Шрифты", R.drawable.msg_theme, true);\n                    } else if (position == adminPanelRow) {\n                        cell.setTextAndIcon("Админ-панель", R.drawable.msg_secret, true);\n                    } else if (position == generalRow) {', s, count=1)
-                    
+
                     # 5. Типы элементов (getItemViewType)
                     s = re.sub(
                         r'public int getItemViewType\(int position\)\s*\{',
                         'public int getItemViewType(int position) {\n            if (position == headerRow || position == moreHeaderRow) return TYPE_HEADER;\n            if (position == forkDividerRow) return TYPE_SHADOW;',
                         s, count=1
                     )
-                    
-                    # 6. Шапка настроек в стиле AsteraGram (лаконичная, с названием и версией)
+
+                    # 6. Шапка настроек в стиле AsteraGram
                     s = s.replace(
                         'if (position == designHeaderRow) {\n                        cell.setText(getString(R.string.OpenExteraDesignSection));',
-                        'if (position == headerRow) {\n                        cell.setText("ZetraGram\\n" + org.telegram.messenger.BuildVars.VERSION_NAME);\n                    } else if (position == moreHeaderRow) {\n                        cell.setText("Подробнее...");\n                    } else if (position == designHeaderRow) {\n                        cell.setText(getString(R.string.OpenExteraDesignSection));'
+                        'if (position == headerRow) {\n                        cell.setText("ZetraGram\\n" + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING);\n                    } else if (position == moreHeaderRow) {\n                        cell.setText("Подробнее...");\n                    } else if (position == designHeaderRow) {\n                        cell.setText(getString(R.string.OpenExteraDesignSection));'
                     )
                     return s
                 patch_file(os.path.join(root, fn), patch_prefs)
-            
+
             if "Updater" in fn or "Update" in fn:
                 patch_file(os.path.join(root, fn),
                            lambda s: re.sub(r'(changelogTextView\.setText\([^;]+\);)',
