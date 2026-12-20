@@ -17,7 +17,7 @@ import peek_online
 
 
 def main():
-    print("=== ZetraGram v4 Patch Start ===")
+    print("=== ZetraGram v5 Patch Start ===")
 
     print("[1/10] Applying icons...")
     icons.apply()
@@ -49,7 +49,7 @@ def main():
     print("[10/10] Applying peek online (AyuGram style)...")
     peek_online.apply()
 
-    print("=== ZetraGram v4 Patch Done Successfully ===")
+    print("=== ZetraGram v5 Patch Done Successfully ===")
 
 
 if __name__ == "__main__":
