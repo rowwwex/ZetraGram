@@ -40,8 +40,8 @@ def apply():
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
         bg_rgb = raw_im.getpixel((2, 2))
         bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
+        
         # Агрессивный safe-zone: контент ~50% (256/512), чтобы не обрезалось на лаунчерах с сильным маскированием
-        # (Material You / круглые иконки часто режут до ~66%, запас нужен)
         padded_im = Image.new("RGB", (512, 512), bg_rgb)
         content = raw_im.resize((256, 256), Image.LANCZOS)
         padded_im.paste(content, (128, 128))
@@ -55,13 +55,18 @@ def apply():
             f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">'
             f'<path android:fillColor="{bg_hex}" android:pathData="M0,0h108v108h-108z"/></vector>\n'
         )
+        
+        # Фикс обрезания на рабочем столе: оборачиваем foreground в inset на 22% для попадания в безопасную зону 66dp из 108dp
         adaptive_xml = (
             '<?xml version="1.0" encoding="utf-8"?>\n'
             f'<adaptive-icon xmlns:android="{ns_android}">\n'
             f'    <background android:drawable="@drawable/{bg_name}"/>\n'
-            f'    <foreground android:drawable="@drawable/{fg_name}"/>\n'
+            f'    <foreground>\n'
+            f'        <inset android:drawable="@drawable/{fg_name}" android:inset="22%"/>\n'
+            f'    </foreground>\n'
             '</adaptive-icon>\n'
         )
+        
         for d in os.listdir(res_dir):
             d_path = os.path.join(res_dir, d)
             if not os.path.isdir(d_path):
@@ -100,3 +105,27 @@ def apply():
                 p = os.path.join(root, fn)
                 for old_n, new_n in icon_names.items():
                     patch_file(p, lambda s, o=old_n, n=new_n: re.sub(rf'(name="AppIcon{o}"[^>]*>)[^<]+<', rf'\g<1>{n}<', s))
+
+    # Фикс круглых превью внутри приложения (AppIconsSelectorCell)
+    for root, _, files in os.walk("TMessagesProj/src/main/java"):
+        for fn in files:
+            if fn == "AppIconsSelectorCell.java":
+                p = os.path.join(root, fn)
+                def patch_icon_cell(s):
+                    # Убираем лишние отступы, вызывающие квадратные рамки и зазоры
+                    s = s.replace('private int outerPadding = AndroidUtilities.dp(5);', 'private int outerPadding = 0;')
+                    s = s.replace('private int backgroundOuterPadding = AndroidUtilities.dp(42);', 'private int backgroundOuterPadding = 0;')
+                    
+                    # Исправляем отрисовку background: заполняем круг без масштабирования, вызывающего артефакты
+                    s = s.replace(
+                        'if (!this.isNekoXIcon)\n                canvas.scale(1f + backgroundOuterPadding / (float) getWidth(), 1f + backgroundOuterPadding / (float) getHeight(), getWidth() / 2f, getHeight() / 2f);',
+                        '// Масштабирование background отключено для предотвращения квадратных артефактов'
+                    )
+                    
+                    # Исправляем отрисовку foreground: аккуратное центрирование внутри круга
+                    s = s.replace(
+                        'foreground.setBounds(-outerPadding, -outerPadding, getWidth() + outerPadding, getHeight() + outerPadding);',
+                        'int size = Math.min(getWidth(), getHeight());\n                int left = (getWidth() - size) / 2;\n                int top = (getHeight() - size) / 2;\n                foreground.setBounds(left, top, left + size, top + size);'
+                    )
+                    return s
+                patch_file(p, patch_icon_cell)
