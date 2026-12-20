@@ -14,9 +14,13 @@ try:
     from zg_patch import preferences
 except ImportError:
     # Fallback для standalone запуска
+    except ImportError:
     class MockModule:
         def __getattr__(self, name):
-            return lambda *args, **kwargs: None
+            if name == "get_string":
+                return lambda key, default="": default
+            return lambda *args, **kwargs: ""
+
     patch = MockModule()
     resources = MockModule()
     hooks = MockModule()
@@ -1106,9 +1110,12 @@ def apply():
     })
     
     # 4. Создаём UI компоненты
-    ThemeSettingsActivity.create()
-    WallpaperBuilderActivity.create()
-    
+    try:
+        ThemeSettingsActivity.create()
+        WallpaperBuilderActivity.create()
+    except Exception as e:
+        print(f"[themes.py] UI creation skipped: {e}")
+
     # 5. Обеспечиваем совместимость с другими клиентами
     badge_manager.ensure_client_compatibility()
     
