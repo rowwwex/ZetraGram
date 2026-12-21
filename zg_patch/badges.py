@@ -752,9 +752,9 @@ public class ZgBadgeStore {
             mediaInfos.add(info);
 
             SendMessagesHelper.prepareSendingMedia(
-                MessagesController.getInstance(currentAccount),
+                AccountInstance.getInstance(currentAccount),
                 mediaInfos, dialogId, null, null, null, null,
-                false, false, null, true, 0, 0, false, null, null, 0, 0, null
+                false, false, null, true, 0, 0, 0, false, null, null, 0, false, 0, 0, null
             );
 
             AndroidUtilities.runOnUIThread(() -> {
