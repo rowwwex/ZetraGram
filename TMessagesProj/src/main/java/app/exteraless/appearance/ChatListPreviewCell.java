@@ -128,7 +128,7 @@ public class ChatListPreviewCell extends FrameLayout {
             }
         }
 
-        CharSequence title = TypefaceHelper.getTitleText(account);
+        CharSequence title = "ZetraGram";
         if (animated) {
             actionBar.setTitleAnimatedX(title, rightDrawable, true, 250);
         } else {
