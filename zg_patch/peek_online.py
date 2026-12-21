@@ -75,7 +75,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tgnet.Vector;RPCport org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.Components.BulletinFactory;
 
 import java.util.ArrayList;
@@ -100,7 +100,10 @@ public class PeekOnlineHelper {
         TLRPC.UserStatus status = peekedCache.get(userId);
         if (status == null) return null;
         try {
-            return LocaleController.formatUserStatus(UserConfig.selectedAccount, status);
+            TLRPC.User fakeUser = new TLRPC.TL_user();
+            fakeUser.id = userId;
+            fakeUser.status = status;
+            return LocaleController.formatUserStatus(UserConfig.selectedAccount, fakeUser);
         } catch (Throwable t) {
             FileLog.e(t);
             return null;
@@ -198,8 +201,8 @@ public class PeekOnlineHelper {
                 @Override
                 public void run(TLObject response, TLRPC.TL_error error) {
                     TLRPC.UserStatus captured = null;
-                    if (error == null && response instanceof TLRPC.Vector) {
-                        TLRPC.Vector vec = (TLRPC.Vector) response;
+                    if (error == null && response instanceof Vector) {
+                        Vector vec = (Vector) response;
                         if (!vec.objects.isEmpty() && vec.objects.get(0) instanceof TLRPC.User) {
                             TLRPC.User u = (TLRPC.User) vec.objects.get(0);
                             if (u.status != null) {
@@ -208,7 +211,7 @@ public class PeekOnlineHelper {
                                 TLRPC.User local = MessagesController.getInstance(account).getUser(userId);
                                 if (local != null) {
                                     local.status = captured;
-                                    MessagesController.getInstance(account).updateUser(local);
+                                    MessagesController.getInstance(account).putUser(local, false);
                                 }
                             }
                         }
@@ -263,7 +266,10 @@ public class PeekOnlineHelper {
                     if (captured instanceof TLRPC.TL_userStatusOnline) {
                         text = "Онлайн подсмотрен: в сети";
                     } else if (captured instanceof TLRPC.TL_userStatusOffline) {
-                        String ago = LocaleController.formatUserStatus(account, captured);
+                        TLRPC.User fakeUser = new TLRPC.TL_user();
+                        fakeUser.id = userId;
+                        fakeUser.status = captured;
+                        String ago = LocaleController.formatUserStatus(account, fakeUser);
                         text = "Онлайн подсмотрен: " + (ago != null ? ago : "не в сети");
                     } else {
                         text = "Онлайн подсмотрен: статус не получен";
