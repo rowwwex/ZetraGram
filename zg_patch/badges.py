@@ -1530,10 +1530,14 @@ public class ZgFinegramHeader {
         f.write(account_java)
     with open("TMessagesProj/src/main/java/app/exteraless/settings/ZgFinegramHeader.java", "w", encoding="utf-8") as f:
         f.write(finegram_header_java)
-
-    patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
-               lambda s: s.replace("io.setTranslationY(-dp(64));\\n            return;\\n        }\\n\\n        if (isArchive()) {",
-                                   "io.setTranslationY(-dp(64));\\n            return;\\n        }\\n\\n        io.add(R.drawable.msg_notifications, \"Уведомления ZetraGram\", () -> app.exteraless.settings.ZgBadgeStore.showNotificationsDialog(getParentActivity()));\\n        if (isArchive()) {"))
+    def _zg_notifications(s):
+        if "Уведомления ZetraGram" in s:
+            return s
+        return re.sub(
+            r"io\.setTranslationY\(-dp\(64\)\);\s*return;\s*\}",
+            lambda m: m.group(0) + '\n        io.add(R.drawable.msg_notifications, "Уведомления ZetraGram", () -> app.exteraless.settings.ZgBadgeStore.showNotificationsDialog(getParentActivity()));',
+            s, count=1)
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java", _zg_notifications)
     
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java",
                lambda s: re.sub(r'(private void updateProfileData\([^)]*\)\s*\{)',
