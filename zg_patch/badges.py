@@ -957,18 +957,21 @@ public class ZgBadgeStore {
         b.show();
     }
 
-    public static void applyBadgeToTitle(SimpleTextView tv, long uid) {
-        if (tv == null) return;
-        int res = getBadgeResId(uid);
-        if (res != 0) {
-            Drawable d = tv.getContext().getResources().getDrawable(res);
-            if (d != null) {
-                d.setBounds(0, 0, AndroidUtilities.dp(18), AndroidUtilities.dp(18));
-                tv.setRightDrawable2(d);
-                tv.setRightDrawable2OnClick(v -> showBadgeInfo(tv.getContext(), uid));
-            }
-        }
-    }
+     public static void applyBadgeToTitle(SimpleTextView tv, long uid) {
+     if (tv == null) return;
+     int res = getBadgeResId(uid);
+     if (res == 0 && isModUser(uid) && isShowZgBadges()) {
+         res = tv.getContext().getResources().getIdentifier("zg_badge_zetragram", "drawable", tv.getContext().getPackageName());
+     }
+     if (res != 0) {
+         Drawable d = tv.getContext().getResources().getDrawable(res);
+         if (d != null) {
+             d.setBounds(0, 0, AndroidUtilities.dp(18), AndroidUtilities.dp(18));
+             tv.setRightDrawable2(d);
+             tv.setRightDrawable2OnClick(v -> showBadgeInfo(tv.getContext(), uid));
+         }
+     }
+ }
 
     private static android.widget.ImageView lastBannerView;
     private static long lastBannerUid = -1;
