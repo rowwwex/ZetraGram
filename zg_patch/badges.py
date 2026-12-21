@@ -752,7 +752,7 @@ public class ZgBadgeStore {
             mediaInfos.add(info);
 
             SendMessagesHelper.prepareSendingMedia(
-                AccountInstance.getInstance(currentAccount),
+                org.telegram.messenger.AccountInstance.getInstance(currentAccount),
                 mediaInfos, dialogId, null, null, null, null,
                 false, false, null, null, 0, 0, 0, false, null, null, 0, false, 0, 0, null
             );
