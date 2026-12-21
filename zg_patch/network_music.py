@@ -361,8 +361,7 @@ public class MusicActivity extends BaseFragment {
                 ((HeaderCell) holder.itemView).setText(count > 0 ? "Найденные аудио (" + count + ")" : "Аудио не найдены");
             } else {
                 MusicController.Track t = MusicController.getInstance().getTracks().get(position - 2);
-                ((TextCell) holder.itemView).setTextAndIcon(t.title, R.drawable.msg_music, position < getItemCount() - 1);
-            }
+                ((TextCell) holder.itemView).setTextAndIcon(t.title, R.drawable.msg_round_file_s, position < getItemCount() - 1);            }
         }
     }
 }
@@ -379,8 +378,7 @@ def apply():
         _insert_after(
             DRAWER_ADAPTER,
             "items.add(new Item(11,",
-            '        items.add(new Item(991, "Музыка ZetraGram", R.drawable.msg_music));',
-        )
+            '        items.add(new Item(991, "Музыка ZetraGram", R.drawable.msg_round_file_s));',        )
 
     marker = os.path.join(ROOT, "TMessagesProj", "build", "zg_network_music.applied")
     os.makedirs(os.path.dirname(marker), exist_ok=True)
