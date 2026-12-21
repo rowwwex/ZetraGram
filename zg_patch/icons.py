@@ -37,36 +37,36 @@ def apply():
         if not os.path.exists(src):
             continue
 
+        # Исходная картинка целиком, без уменьшения и без вклейки в квадрат
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
-        bg_rgb = raw_im.getpixel((2, 2))
-        bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
-        
-        # Агрессивный safe-zone: контент ~50% (256/512), чтобы не обрезалось на лаунчерах с сильным маскированием
-        padded_im = Image.new("RGB", (512, 512), bg_rgb)
-        content = raw_im.resize((256, 256), Image.LANCZOS)
-        padded_im.paste(content, (128, 128))
+
+        # Цвет фона = среднее по серединам краёв (в углах могут быть облака)
+        pts = [(256, 2), (256, 509), (2, 256), (509, 256)]
+        rs = gs = bs = 0
+        for (x, y) in pts:
+            r, g, b = raw_im.getpixel((x, y))
+            rs += r; gs += g; bs += b
+        bg_hex = "#{:02X}{:02X}{:02X}".format(rs // 4, gs // 4, bs // 4)
 
         bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
-        padded_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
+
+        # Foreground = картинка на весь слой, без отступов
+        raw_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
         with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
             f.write(f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n')
 
-        valid_vec = (
-            f'<vector xmlns:android="{ns_android}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">'
-            f'<path android:fillColor="{bg_hex}" android:pathData="M0,0h108v108h-108z"/></vector>\n'
-        )
-        
-        # Фикс обрезания на рабочем столе: оборачиваем foreground в inset на 22% для попадания в безопасную зону 66dp из 108dp
+        fg_xml = f'<bitmap xmlns:android="{ns_android}" android:src="@drawable/{fg_name}"/>\n'
+        bg_xml = f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n'
+
+        # Adaptive icon: foreground на весь canvas, маска сама ровно обрежет края
         adaptive_xml = (
             '<?xml version="1.0" encoding="utf-8"?>\n'
             f'<adaptive-icon xmlns:android="{ns_android}">\n'
             f'    <background android:drawable="@drawable/{bg_name}"/>\n'
-            f'    <foreground>\n'
-            f'        <inset android:drawable="@drawable/{fg_name}" android:inset="22%"/>\n'
-            f'    </foreground>\n'
+            f'    <foreground android:drawable="@drawable/{fg_name}"/>\n'
             '</adaptive-icon>\n'
         )
-        
+
         for d in os.listdir(res_dir):
             d_path = os.path.join(res_dir, d)
             if not os.path.isdir(d_path):
@@ -88,10 +88,13 @@ def apply():
                         fp = os.path.join(d_path, fn)
                         if fl.endswith(".png"):
                             sz = Image.open(fp).size
-                            (padded_im if ("foreground" in fl or "background" in fl) else raw_im).resize(sz, Image.LANCZOS).save(fp)
-                        elif fl.endswith(".xml") and ("foreground" in fl or "background" in fl):
+                            raw_im.resize(sz, Image.LANCZOS).save(fp)
+                        elif fl.endswith(".xml") and "foreground" in fl:
                             with open(fp, "w", encoding="utf-8") as f:
-                                f.write(valid_vec)
+                                f.write(fg_xml)
+                        elif fl.endswith(".xml") and "background" in fl:
+                            with open(fp, "w", encoding="utf-8") as f:
+                                f.write(bg_xml)
 
     icon_names = {
         "Exteraless": "ZetraGram", "Blueprint": "Neon Rose", "Red": "Nothing",
@@ -106,26 +109,5 @@ def apply():
                 for old_n, new_n in icon_names.items():
                     patch_file(p, lambda s, o=old_n, n=new_n: re.sub(rf'(name="AppIcon{o}"[^>]*>)[^<]+<', rf'\g<1>{n}<', s))
 
-    # Фикс круглых превью внутри приложения (AppIconsSelectorCell)
-    for root, _, files in os.walk("TMessagesProj/src/main/java"):
-        for fn in files:
-            if fn == "AppIconsSelectorCell.java":
-                p = os.path.join(root, fn)
-                def patch_icon_cell(s):
-                    # Убираем лишние отступы, вызывающие квадратные рамки и зазоры
-                    s = s.replace('private int outerPadding = AndroidUtilities.dp(5);', 'private int outerPadding = 0;')
-                    s = s.replace('private int backgroundOuterPadding = AndroidUtilities.dp(42);', 'private int backgroundOuterPadding = 0;')
-                    
-                    # Исправляем отрисовку background: заполняем круг без масштабирования, вызывающего артефакты
-                    s = s.replace(
-                        'if (!this.isNekoXIcon)\n                canvas.scale(1f + backgroundOuterPadding / (float) getWidth(), 1f + backgroundOuterPadding / (float) getHeight(), getWidth() / 2f, getHeight() / 2f);',
-                        '// Масштабирование background отключено для предотвращения квадратных артефактов'
-                    )
-                    
-                    # Исправляем отрисовку foreground: аккуратное центрирование внутри круга
-                    s = s.replace(
-                        'foreground.setBounds(-outerPadding, -outerPadding, getWidth() + outerPadding, getHeight() + outerPadding);',
-                        'int size = Math.min(getWidth(), getHeight());\n                int left = (getWidth() - size) / 2;\n                int top = (getHeight() - size) / 2;\n                foreground.setBounds(left, top, left + size, top + size);'
-                    )
-                    return s
-                patch_file(p, patch_icon_cell)
+    # AppIconsSelectorCell НЕ патчим: оригинальный код рисует превью ровно
+    # (стандартные иконки это доказывают). Ломали превью именно прошлые правки.
