@@ -31,7 +31,7 @@ public class PeekOnlineHelper {
     }
 
     public static String recentlyString() {
-        return LocaleController.getString("LastSeenRecently", R.string.LastSeenRecently);
+                return "был(а) недавно";
     }
 
     public static void onPeekClicked(BaseFragment fragment, long userId) {
