@@ -45,10 +45,8 @@ public class ZgUnansweredRingHelper {
         // Для простоты пока берем время последнего сообщения в диалоге, если есть непрочитанные
         // В полной версии нужно сканировать историю сообщений
         if (dialog.unread_count > 0 && dialog.last_message_date > 0) {
-             // Проверяем, что последнее сообщение не от нас
-             if (dialog.last_message_from_id != UserConfig.getInstance(currentAccount).getClientUserId()) {
-                 return dialog.last_message_date;
-             }
+            return dialog.last_message_date;
+        }
         }
         return 0;
     }
