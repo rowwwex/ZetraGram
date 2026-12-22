@@ -107,7 +107,7 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
     private static final String DATA_REPO = "rowwwex/zg_data";
 
     private int hAuth, tokenRow, d1;
-    private int hBadges, giveBadgeRow, removeBadgeRow, banBannerRow, bannerUrlRow, revokeAdminRow, d2;
+    private int hBadges, giveBadgeRow, removeBadgeRow, banBannerRow, bannerUrlRow, d2;
     private int hNews, sendNewsRow, d3;
 
     @Override
@@ -121,7 +121,6 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
         removeBadgeRow = addRow("removeBadge");
         banBannerRow = addRow("banBanner");
         bannerUrlRow = addRow("bannerUrl");
-        revokeAdminRow = addRow("revokeAdmin");
         d2 = addRow();
         hNews = addRow("hNews");
         sendNewsRow = addRow("sendNews");
