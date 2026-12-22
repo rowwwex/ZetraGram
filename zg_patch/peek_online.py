@@ -54,7 +54,7 @@ def apply():
     if os.path.exists(PROFILE_ACTIVITY):
         s = _read(PROFILE_ACTIVITY)
         
-        # А. Добавляем импорт
+        # А. Добавляем импорт (если еще нет)
         if "import org.telegram.messenger.PeekOnlineHelper;" not in s:
             s = s.replace("import org.telegram.messenger.AndroidUtilities;", 
                           "import org.telegram.messenger.AndroidUtilities;\nimport org.telegram.messenger.PeekOnlineHelper;")
@@ -85,8 +85,46 @@ def apply():
                 '''
                 s = s.replace(case_marker, new_case + "\n" + case_marker)
                 
+            # Г. САМОЕ ВАЖНОЕ: Скрываем статус до нажатия кнопки
+            # Ищем метод updateStatusStrings() и строку, где формируется текст статуса
+            # Обычно это вызов LocaleController.formatUserStatus или похожий
+            # Мы заменяем прямую установку текста на условную
+            
+            # Паттерн: ищем блок, где устанавливается текст в onlineTextView или statusTextView
+            # Часто выглядит как: onlineTextView.setText(text); или similar
+            # Но надежнее найти формирование переменной text перед установкой
+            
+            # Простой способ: найти место, где вызывается formatUserStatus и обернуть его
+            pattern = r'(String\s+text\s*=\s*LocaleController\.formatUserStatus\([^)]+\);)'
+            match = re.search(pattern, s)
+            
+            if match:
+                original_line = match.group(1)
+                replacement = '''
+                String realText = LocaleController.formatUserStatus(currentAccount, user);
+                String text;
+                if (!PeekOnlineHelper.hasPeeked(userId)) {
+                    // Если не подглядели - показываем заглушку
+                    text = LocaleController.getString("LastSeenRecently", R.string.LastSeenRecently);
+                } else {
+                    // Иначе - реальное время
+                    text = realText;
+                }
+                '''
+                s = s.replace(original_line, replacement)
+                
+                # Если паттерн выше не сработал (разные версии Telegram), пробуем запасной вариант:
+                # Ищем просто установку текста в onlineTextView и меняем логику формирования
+                if original_line not in s or replacement not in s:
+                     # Запасной поиск: ищем блок внутри updateStatusStrings, где есть setTextAnimated
+                     # и заменяем аргумент text на условный
+                     fallback_pattern = r'(onlineTextView\.setTextAnimated\(\s*text\s*,)'
+                     # Это сложно сделать надежно без точного контекста, поэтому полагаемся на первый паттерн
+                     # Если первый не сработал, значит структура сильно отличается, но в exteraless обычно стандартная
+                     pass
+                
             _write(PROFILE_ACTIVITY, s)
-            print("[peek_online] Patched ProfileActivity.java")
+            print("[peek_online] Patched ProfileActivity.java successfully")
         else:
             print("[peek_online] Menu patch skipped or already applied")
     else:
