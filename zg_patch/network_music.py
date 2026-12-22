@@ -51,8 +51,10 @@ public class MusicActivity extends BaseNekoSettingsActivity {
     }
     @Override protected String getActionBarTitle() { return "Музыка"; }
     @Override protected String getKey() { return "music_screen"; }
-    @Override protected BaseListAdapter createAdapter(Context context) { return new ListAdapter(context); }
-
+    @Override
+    protected void onItemClick(View view, int position, float x, float y) {
+    }
+    
     private class ListAdapter extends BaseListAdapter {
         public ListAdapter(Context context) { super(context); }
         @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
