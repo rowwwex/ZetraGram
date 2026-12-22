@@ -245,15 +245,6 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                             }}
                         }})).setNegativeButton("Отмена", null).show();
                 }}).setNegativeButton("Отмена", null).show();
-        }} else if (position == revokeAdminRow) {{
-            EditText idEt = new EditText(getParentActivity()); idEt.setHint("ID админа для отзыва прав"); idEt.setInputType(InputType.TYPE_CLASS_NUMBER);
-            new AlertDialog.Builder(getParentActivity()).setTitle("Отозвать права админа").setView(idEt)
-                .setPositiveButton("Отозвать", (d, w) -> modifyJson("zg_data.json", obj -> {{
-                    String uid = idEt.getText().toString().trim();
-                    JSONArray ra = obj.optJSONArray("revoked_admins");
-                    if (ra == null) {{ ra = new JSONArray(); obj.put("revoked_admins", ra); }}
-                    if (!uid.isEmpty()) ra.put(uid);
-                }})).setNegativeButton("Отмена", null).show();
         }} else if (position == sendNewsRow) {{
             EditText msgEt = new EditText(getParentActivity()); msgEt.setHint("Текст уведомления для всех");
             new AlertDialog.Builder(getParentActivity()).setTitle("Отправить уведомление").setView(msgEt)
