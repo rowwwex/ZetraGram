@@ -359,7 +359,6 @@ public class ZgControlActivity extends BaseNekoSettingsActivity {{
                 else if (position == removeBadgeRow) cell.setTextAndIcon("Снять бейдж", R.drawable.msg_delete, true);
                 else if (position == bannerUrlRow) cell.setTextAndIcon("Привязать баннер к ID", R.drawable.msg_link, true);
                 else if (position == banBannerRow) cell.setTextAndIcon("Снять баннер с ID", R.drawable.msg_block, true);
-                else if (position == revokeAdminRow) cell.setTextAndIcon("Отозвать права админа", R.drawable.msg_cancel, true);
                 else if (position == sendNewsRow) cell.setTextAndIcon("Разослать уведомление", R.drawable.msg_send, false);
                 cell.setImageLeft(21);
                 cell.setOffsetFromImage(71);
