@@ -43,32 +43,6 @@ HELPER_SRC = "\n".join([
     "",
 ])
 
-DRAW_SRC = "\n".join([
-    "        try {",
-    "            long zgRingTime = org.telegram.zg.ZgUnansweredRingHelper.getLastUnansweredTime(dialogId, org.telegram.messenger.UserConfig.selectedAccount);",
-    "            if (zgRingTime > 0 && avatarImage != null && avatarImage.getWidth() > 0) {",
-    "                float zgCx = avatarImage.getLeft() + avatarImage.getWidth() / 2f;",
-    "                float zgCy = avatarImage.getTop() + avatarImage.getHeight() / 2f;",
-    "                float zgR = avatarImage.getWidth() / 2f + org.telegram.messenger.AndroidUtilities.dp(2);",
-    "                android.graphics.Paint zgRing = new android.graphics.Paint(1);",
-    "                zgRing.setStyle(android.graphics.Paint.Style.STROKE);",
-    "                zgRing.setStrokeWidth(org.telegram.messenger.AndroidUtilities.dp(3));",
-    "                zgRing.setColor(0xFFE53935);",
-    "                canvas.drawCircle(zgCx, zgCy, zgR, zgRing);",
-    "                String zgTxt = org.telegram.zg.ZgUnansweredRingHelper.formatTimeDiff(zgRingTime);",
-    "                android.graphics.Paint zgBg = new android.graphics.Paint(1);",
-    "                zgBg.setColor(0xFFE53935);",
-    "                canvas.drawCircle(zgCx + zgR * 0.75f, zgCy + zgR * 0.75f, org.telegram.messenger.AndroidUtilities.dp(10), zgBg);",
-    "                android.graphics.Paint zgTp = new android.graphics.Paint(1);",
-    "                zgTp.setColor(0xFFFFFFFF);",
-    "                zgTp.setTextSize(org.telegram.messenger.AndroidUtilities.dp(11));",
-    "                zgTp.setTextAlign(android.graphics.Paint.Align.CENTER);",
-    "                canvas.drawText(zgTxt, zgCx + zgR * 0.75f, zgCy + zgR * 0.75f + org.telegram.messenger.AndroidUtilities.dp(4), zgTp);",
-    "            }",
-    "        } catch (Throwable ignored) {",
-    "        }",
-])
-
 def _read(p):
     with open(p, "r", encoding="utf-8") as f:
         return f.read()
@@ -78,29 +52,69 @@ def _write(p, s):
     with open(p, "w", encoding="utf-8") as f:
         f.write(s)
 
+def _build_draw(id_name, avatar_name):
+    L = []
+    L.append("        try {")
+    L.append("            long zgRingTime = org.telegram.zg.ZgUnansweredRingHelper.getLastUnansweredTime(" + id_name + ", org.telegram.messenger.UserConfig.selectedAccount);")
+    L.append("            if (zgRingTime > 0 && " + avatar_name + " != null && " + avatar_name + ".getWidth() > 0) {")
+    L.append("                float zgCx = " + avatar_name + ".getLeft() + " + avatar_name + ".getWidth() / 2f;")
+    L.append("                float zgCy = " + avatar_name + ".getTop() + " + avatar_name + ".getHeight() / 2f;")
+    L.append("                float zgR = " + avatar_name + ".getWidth() / 2f + org.telegram.messenger.AndroidUtilities.dp(2);")
+    L.append("                android.graphics.Paint zgRing = new android.graphics.Paint(1);")
+    L.append("                zgRing.setStyle(android.graphics.Paint.Style.STROKE);")
+    L.append("                zgRing.setStrokeWidth(org.telegram.messenger.AndroidUtilities.dp(3));")
+    L.append("                zgRing.setColor(0xFFE53935);")
+    L.append("                canvas.drawCircle(zgCx, zgCy, zgR, zgRing);")
+    L.append("                String zgTxt = org.telegram.zg.ZgUnansweredRingHelper.formatTimeDiff(zgRingTime);")
+    L.append("                android.graphics.Paint zgBg = new android.graphics.Paint(1);")
+    L.append("                zgBg.setColor(0xFFE53935);")
+    L.append("                canvas.drawCircle(zgCx + zgR * 0.75f, zgCy + zgR * 0.75f, org.telegram.messenger.AndroidUtilities.dp(10), zgBg);")
+    L.append("                android.graphics.Paint zgTp = new android.graphics.Paint(1);")
+    L.append("                zgTp.setColor(0xFFFFFFFF);")
+    L.append("                zgTp.setTextSize(org.telegram.messenger.AndroidUtilities.dp(11));")
+    L.append("                zgTp.setTextAlign(android.graphics.Paint.Align.CENTER);")
+    L.append("                canvas.drawText(zgTxt, zgCx + zgR * 0.75f, zgCy + zgR * 0.75f + org.telegram.messenger.AndroidUtilities.dp(4), zgTp);")
+    L.append("            }")
+    L.append("        } catch (Throwable ignored) {")
+    L.append("        }")
+    return "\n".join(L)
+
 def apply():
     _write(HELPER, HELPER_SRC)
 
     if os.path.exists(DIALOG_CELL):
         s = _read(DIALOG_CELL)
+        id_name = None
+        for cand in ["currentDialogId", "dialogId"]:
+            if re.search(r"\b" + cand + r"\b", s):
+                id_name = cand
+                break
+        avatar_name = None
+        for m in re.finditer(r"(BackupImageView|AvatarImage)\s+(\w+)\s*;", s):
+            avatar_name = m.group(2)
+            break
         marker = "protected void onDraw(Canvas canvas) {"
-        if marker in s and "zgRingTime" not in s:
-            s = s.replace(marker, marker + "\n" + DRAW_SRC, 1)
+        if id_name and avatar_name and marker in s and "zgRingTime" not in s:
+            s = s.replace(marker, marker + "\n" + _build_draw(id_name, avatar_name), 1)
             _write(DIALOG_CELL, s)
-            print("[chats] DialogCell ring injected")
+            print("[chats] ring injected with id=" + id_name + " avatar=" + avatar_name)
         else:
-            print("[chats] DialogCell marker not found or already patched")
+            print("[chats] ring skipped: id=", id_name, "avatar=", avatar_name)
 
     if os.path.exists(SETTINGS):
         s = _read(SETTINGS)
-        if "ringRow" not in s:
+        f1 = "private int bottomShadowRow;" in s
+        f2 = "bottomShadowRow = addRow();" in s
+        f3 = "} else if (position == otherRow) {" in s
+        f4 = 'else if (position == otherRow) cell.setTextAndIcon("Ещё", R.drawable.msg_fave, false);' in s
+        if "ringRow" not in s and f1 and f2 and f3 and f4:
             s = s.replace("private int bottomShadowRow;", "private int bottomShadowRow;\n    private int ringRow;", 1)
             s = s.replace("bottomShadowRow = addRow();", "ringRow = addRow(\"zgRing\");\n        bottomShadowRow = addRow();", 1)
             s = s.replace("} else if (position == otherRow) {",
                           "} else if (position == ringRow) {\n            boolean on = !org.telegram.zg.ZgUnansweredRingHelper.isEnabled();\n            org.telegram.zg.ZgUnansweredRingHelper.setEnabled(on);\n            if (view instanceof org.telegram.ui.Cells.TextCheckCell) ((org.telegram.ui.Cells.TextCheckCell) view).setChecked(on);\n        } else if (position == otherRow) {", 1)
-            s = s.replace("else if (position == otherRow) cell.setTextAndIcon(\"Ещё\", R.drawable.msg_fave, false);",
-                          "else if (position == ringRow) cell.setTextAndCheck(\"Кольцо неответа\", org.telegram.zg.ZgUnansweredRingHelper.isEnabled(), true);\n                else if (position == otherRow) cell.setTextAndIcon(\"Ещё\", R.drawable.msg_fave, false);", 1)
+            s = s.replace('else if (position == otherRow) cell.setTextAndIcon("Ещё", R.drawable.msg_fave, false);',
+                          'else if (position == ringRow) cell.setTextAndCheck("Кольцо неответа", org.telegram.zg.ZgUnansweredRingHelper.isEnabled(), true);\n                else if (position == otherRow) cell.setTextAndIcon("Ещё", R.drawable.msg_fave, false);', 1)
             _write(SETTINGS, s)
-            print("[chats] ring toggle added to settings")
+            print("[chats] ring toggle added")
         else:
-            print("[chats] ring toggle already exists")
+            print("[chats] settings patch skipped:", f1, f2, f3, f4)
