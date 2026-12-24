@@ -9,7 +9,6 @@ import branding
 import badges
 import profile
 import chats
-import blur
 import themes
 import network_music
 import peek_online
@@ -18,34 +17,31 @@ import peek_online
 def main():
     print("=== ZetraGram Patch Start ===")
 
-    print("[1/10] icons...")
+    print("[1/9] icons...")
     icons.apply()
 
-    print("[2/10] fonts...")
+    print("[2/9] fonts...")
     fonts.apply()
 
-    print("[3/10] branding...")
+    print("[3/9] branding...")
     branding.apply()
 
-    print("[4/10] badges...")
+    print("[4/9] badges...")
     badges.apply()
 
-    print("[5/10] profile...")
+    print("[5/9] profile...")
     profile.apply()
 
-    print("[6/10] chats (OwedReply / DialogCell)...")
+    print("[6/9] chats (OwedReply / DialogCell)...")
     chats.apply()
 
-    print("[7/10] blur (glass disabled)...")
-    blur.apply()
-
-    print("[8/10] themes...")
+    print("[7/9] themes...")
     themes.apply()
 
-    print("[9/10] network_music...")
+    print("[8/9] network_music...")
     network_music.apply()
 
-    print("[10/10] peek_online...")
+    print("[9/9] peek_online...")
     peek_online.apply()
 
     print("=== ZetraGram Patch Done ===")
