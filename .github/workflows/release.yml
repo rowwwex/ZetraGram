@@ -1,0 +1,140 @@
+name: Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish GitHub Release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Gradle Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Python for Chaquopy
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Point Chaquopy at that Python
+        run: |
+          PYTHON_PATH=$(which python3)
+          echo "chaquopy.python=$PYTHON_PATH" >> gradle.properties
+
+      - name: Cache Permanent APK Signing Key
+        uses: actions/cache@v5
+        with:
+          path: |
+            TMessagesProj/release.keystore
+            ~/.android/debug.keystore
+          key: zetragram-signing-key-v1
+
+      - name: Set up Ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ github.job }}-ccache
+          max-size: 2G
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Set up Android SDK Tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Native Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake yasm nasm
+
+      - name: Apply ZetraGram Modular Patch
+        env:
+          SECRET_APP_ID: ${{ secrets.APP_ID }}
+          SECRET_APP_HASH: ${{ secrets.APP_HASH }}
+          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          COMMIT_ID: ${{ github.sha }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          app_id="${SECRET_APP_ID:-6}"
+          app_hash="${SECRET_APP_HASH:-eb06d4abfb49dc3eeb1aeb98ae0f581e}"
+          printf "sdk.dir=%s\nTELEGRAM_APP_ID=%s\nTELEGRAM_APP_HASH=%s\n" "$ANDROID_HOME" "$app_id" "$app_hash" > local.properties
+
+          find . -maxdepth 4 \( -name "build.gradle*" -o -name "*.kt" -o -name "*.properties" -o -name "google-services.json" \) -exec sed -i 's|com\.exteraless\.app|com.zetragram.messenger|g' {} +
+          find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@exteraless|@ZetraGram|g' {} +
+
+          sed -i -E "s|(GIT_HASH\s*=\s*\")[^\"]*(\")|\1${GITHUB_SHA:0:7}\2|g" TMessagesProj/build.gradle build.gradle || true
+          sed -i "s|def commitId = System.getenv('COMMIT_ID')|def commitId = System.getenv('COMMIT_ID') ?: System.getenv('GITHUB_SHA')|" TMessagesProj/build.gradle || true
+
+          # Имя APK: ZetraGram-vVERSION(CODE).apk вместо exteraless-...
+          sed -i "s|String gramName = 'exteraless'|String gramName = 'ZetraGram'|" TMessagesProj/build.gradle || true
+          sed -i 's|String gramName = "exteraless"|String gramName = "ZetraGram"|' TMessagesProj/build.gradle || true
+
+          git config user.name "builder"
+          git config user.email "builder@localhost"
+
+          pip install -q Pillow
+          python3 zg_patch/apply.py
+
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/* /opt/ghc
+          df -h
+
+      - name: Build APK (arm64-v8a)
+        env:
+          NATIVE_TARGET: arm64-v8a
+          JAVA_TOOL_OPTIONS: "-Xmx6g"
+          COMMIT_ID: ${{ github.sha }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK to ZetraGram
+        run: |
+          set -e
+          cd TMessagesProj/build/outputs/apk/release
+          ls -la
+          for f in *.apk; do
+            new=$(echo "$f" | sed -E 's/[Ee]xteraless/ZetraGram/g')
+            if [ "$f" != "$new" ]; then
+              mv -v "$f" "$new"
+            fi
+          done
+          ls -la
+
+      - name: Upload arm64-v8a Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZetraGram-arm64-v8a
+          path: TMessagesProj/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: ${{ github.event.inputs.publish == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v13.3.1-${{ github.sha }}
+          # Кавычки обязательны: в YAML символ # начинает комментарий и обрезал название
+          name: "ZetraGram 13.3.1 (Build ${{ github.run_number }})"
+          files: TMessagesProj/build/outputs/apk/release/*.apk
+          generate_release_notes: true
