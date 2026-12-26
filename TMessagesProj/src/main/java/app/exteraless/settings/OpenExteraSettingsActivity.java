@@ -61,7 +61,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         } else if (position == glassRow) {
             presentFragment(new ZgGlassActivity());
         } else if (position == fontsRow) {
-            presentFragment(new FontsActivity());
+            presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());
         } else if (position == adminRow) {
             presentFragment(new ZgControlActivity());
         } else if (position == chatsRow) {
