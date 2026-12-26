@@ -1042,7 +1042,7 @@ def _permissions():
 
 
 def has_permission(perm: str, plugin_id: Optional[str] = None) -> bool:
-    """Тихая проверка. Вне кода плагина и без JVM — True (гейтить нечего)."""
+    """Проверка разрешения плагина; при недоступном мосте действует запрет."""
     if unsafe_mode():
         return True
     pid = plugin_id or caller_plugin_id()
@@ -1050,11 +1050,13 @@ def has_permission(perm: str, plugin_id: Optional[str] = None) -> bool:
         return True
     java = _permissions()
     if java is None:
-        return True
+        _log_once(f"{pid}|permission-bridge", "permission bridge unavailable; denying plugin permission")
+        return False
     try:
         return bool(java.hasPermission(pid, perm))
-    except Exception:
-        return True
+    except Exception as exc:
+        _log_once(f"{pid}|permission-bridge", f"permission check failed; denying access: {type(exc).__name__}")
+        return False
 
 
 _unsafe_mode: Optional[bool] = None
@@ -1102,11 +1104,17 @@ def require_permission(perm: str, what: str, detail: Optional[str] = None,
         return
     java = _permissions()
     if java is None:
-        return
+        _log_once(f"{pid}|permission-bridge", "permission bridge unavailable; denying plugin operation")
+        raise PermissionError(
+            f"plugin {pid!r} cannot {what}: permission service is unavailable"
+        )
     try:
         allowed = bool(java.checkPermission(pid, perm, what))
-    except Exception:
-        return  # мост сломан — не мешаем работать
+    except Exception as exc:
+        _log_once(f"{pid}|permission-bridge", f"permission check failed; denying operation: {type(exc).__name__}")
+        raise PermissionError(
+            f"plugin {pid!r} cannot {what}: permission check failed"
+        ) from exc
     if allowed:
         return
     where = what if detail is None else f"{what} ({detail})"
