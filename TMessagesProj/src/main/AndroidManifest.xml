@@ -1037,12 +1037,7 @@
 
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
 
-            <service
-            android:name="org.telegram.messenger.ZetraMusicPlaybackService"
-            android:enabled="true"
-            android:exported="false"
-            android:stopWithTask="false"
-            android:foregroundServiceType="mediaPlayback" />
+
 
 </application>
 
