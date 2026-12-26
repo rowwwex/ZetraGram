@@ -21,7 +21,7 @@ def patch_animated_text_view(s):
     s = s.replace("textPaint.setTypeface(typeface);",
                   'Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? "fonts/rmedium.ttf" : ""); textPaint.setTypeface(sgTf != null ? sgTf : typeface);')
     stmt = 'Typeface sgInitTf = AndroidUtilities.getTypeface(""); if (sgInitTf != null) textPaint.setTypeface(sgInitTf);'
-    pattern = r"textPaint\\.setAntiAlias\\(true\\);(?!\\s*" + re.escape(stmt) + r")"
+    pattern = r"textPaint\.setAntiAlias\(true\);(?!\s*" + re.escape(stmt) + r")"
     return re.sub(pattern, lambda m: m.group(0) + " " + stmt, s)
 
 
