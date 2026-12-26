@@ -21,7 +21,7 @@ import threading
 
 HOST = "127.0.0.1"
 PORT = 42690
-MAX_REQUEST_BYTES = 12 * 1024 * 1024
+MAX_REQUEST_BYTES = 14 * 1024 * 1024
 MAX_PLUGIN_BYTES = 10 * 1024 * 1024
 MAX_CLIENTS = 8
 
@@ -193,7 +193,7 @@ def _cmd_remove_plugin(request):
 
 def _cmd_start_debugger(request):
     host = str(request.get("host") or "127.0.0.1")
-    if host not in ("127.0.0.1", "::1", "localhost"):
+    if host not in ("127.0.0.1", "::1"):
         raise ValueError("debugger must bind to loopback only")
     try:
         port = int(request.get("port") or 5678)
