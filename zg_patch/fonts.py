@@ -13,7 +13,7 @@ def patch_file(path, fn):
 
 def patch_constructor_font(s):
     stmt = 'android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);'
-    pattern = r"super\\(context\\);(?:\\s*" + re.escape(stmt) + r")*"
+    pattern = r"super\(context\);(?:\s*" + re.escape(stmt) + r")*"
     return re.sub(pattern, lambda _: "super(context); " + stmt, s)
 
 
