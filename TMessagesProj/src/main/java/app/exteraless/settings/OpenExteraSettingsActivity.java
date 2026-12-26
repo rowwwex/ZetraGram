@@ -265,7 +265,7 @@ ver.setText(v);
 
 class ZgArchInfoActivity extends BaseNekoSettingsActivity {
     private static final int TYPE_CREDIT = 101;
-    private int changelogRow;
+    private int changelogRow, autoUpdateRow;
     private int h1, projectRow, projectChannelRow;
     private int h2, baseRow, baseChannelRow;
     private int h3, finegramChannelRow, finegramSourceRow, creditRow;
@@ -274,6 +274,7 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
     protected void updateRows() {
         super.updateRows();
         changelogRow = addRow("changelog");
+        autoUpdateRow = addRow("auto_update");
         h1 = addRow("project_header");
         projectRow = addRow("project");
         projectChannelRow = addRow("project_channel");
@@ -317,6 +318,7 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
         loading.show();
         new Thread(() -> {
             String result;
+            boolean failed = false;
             javax.net.ssl.HttpsURLConnection connection = null;
             try {
                 java.net.URL url = new java.net.URL(
@@ -358,28 +360,51 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
                     result = text.toString();
                 }
             } catch (Exception e) {
+                failed = true;
                 result = "Не удалось загрузить список изменений. Проверь подключение и попробуй ещё раз.";
             } finally {
                 if (connection != null) connection.disconnect();
             }
             final String message = result;
+            final boolean loadFailed = failed;
             AndroidUtilities.runOnUIThread(() -> {
                 try { loading.dismiss(); } catch (Throwable ignored) {}
                 if (getParentActivity() == null) return;
                 new AlertDialog.Builder(getParentActivity())
                         .setTitle("Что нового?")
                         .setMessage(message)
-                        .setPositiveButton("Релизы GitHub", (dialog, which) ->
-                                open("https://github.com/rowwwex/ZetraGram/releases"))
+                        .setPositiveButton(loadFailed ? "Повторить" : "Релизы GitHub", (dialog, which) -> {
+                            if (loadFailed) showChangelog();
+                            else open("https://github.com/rowwwex/ZetraGram/releases");
+                        })
                         .setNegativeButton("Закрыть", null)
                         .show();
             });
         }, "zg-changelog").start();
     }
 
+    private void showAutoUpdateChannelDialog() {
+        if (getParentActivity() == null) return;
+        final String[] options = {"Выкл", "Релизы", "Бета"};
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("Автопроверка обновлений")
+                .setItems(options, (dialog, which) -> {
+                    xyz.nextalone.nagram.NaConfig.INSTANCE.getAutoUpdateChannel().setConfigInt(which);
+                    if (listAdapter != null) listAdapter.notifyItemChanged(autoUpdateRow);
+                })
+                .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
+    private String autoUpdateLabel() {
+        int value = xyz.nextalone.nagram.NaConfig.INSTANCE.getAutoUpdateChannel().Int();
+        return value == 0 ? "Выкл" : value == 2 ? "Бета" : "Релизы";
+    }
+
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == changelogRow) showChangelog();
+        else if (position == autoUpdateRow) showAutoUpdateChannelDialog();
         else if (position == projectRow) open("https://github.com/rowwwex/ZetraGram");
         else if (position == projectChannelRow) open("https://t.me/ZetraGram");
         else if (position == baseRow) open("https://github.com/exteraless/exteraless");
@@ -404,6 +429,7 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
             } else if (vt == TYPE_TEXT) {
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == changelogRow) cell.setTextAndIcon("Что нового?", R.drawable.msg_notifications, true);
+                else if (position == autoUpdateRow) cell.setTextAndValue("Автопроверка обновлений", autoUpdateLabel(), true);
                 else if (position == projectRow) cell.setTextAndValue("Исходный код", "GitHub · ZetraGram", true);
                 else if (position == projectChannelRow) cell.setTextAndValue("Наш канал", "@ZetraGram", true);
                 else if (position == baseRow) cell.setTextAndValue("exteraless", "GitHub · базовый клиент", true);
