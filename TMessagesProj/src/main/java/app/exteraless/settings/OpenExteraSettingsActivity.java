@@ -89,8 +89,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             checkUpdates();
         } else if (position == forkInfoRow) {
             presentFragment(new ZgArchInfoActivity());
-        } else if (position == changelogRow) {
-            org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/rowwwex/ZetraGram/releases");
         } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearRow) {
