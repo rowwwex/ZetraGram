@@ -11,6 +11,12 @@ def patch_file(path, fn):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(new_txt)
 
+def patch_constructor_font(s):
+    stmt = 'android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);'
+    pattern = r"super\\(context\\);(?:\\s*" + re.escape(stmt) + r")*"
+    return re.sub(pattern, lambda _: "super(context); " + stmt, s)
+
+
 def apply():
     fonts_dir = "TMessagesProj/src/main/assets/fonts"
     os.makedirs(fonts_dir, exist_ok=True)
@@ -154,12 +160,8 @@ def apply():
                                    "Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? \"fonts/rmedium.ttf\" : \"\"); textPaint.setTypeface(sgTf != null ? sgTf : typeface);")
                           .replace("textPaint.setAntiAlias(true);",
                                    "textPaint.setAntiAlias(true); Typeface sgInitTf = AndroidUtilities.getTypeface(\"\"); if (sgInitTf != null) textPaint.setTypeface(sgInitTf);"))
-    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java",
-               lambda s: s.replace("super(context);",
-                                   "super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(\"\"); if (sgTf != null) setTypeface(sgTf);"))
-    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextBoldCursor.java",
-               lambda s: s.replace("super(context);",
-                                   "super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(\"\"); if (sgTf != null) setTypeface(sgTf);"))
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java", patch_constructor_font)
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextBoldCursor.java", patch_constructor_font)
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java",
                lambda s: s.replace("bottomOverlayChatText = new TextView(context);",
                                    "bottomOverlayChatText = new TextView(context); bottomOverlayChatText.setTypeface(AndroidUtilities.bold());"))
