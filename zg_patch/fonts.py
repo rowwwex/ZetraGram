@@ -17,6 +17,14 @@ def patch_constructor_font(s):
     return re.sub(pattern, lambda _: "super(context); " + stmt, s)
 
 
+def patch_animated_text_view(s):
+    s = s.replace("textPaint.setTypeface(typeface);",
+                  'Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? "fonts/rmedium.ttf" : ""); textPaint.setTypeface(sgTf != null ? sgTf : typeface);')
+    stmt = 'Typeface sgInitTf = AndroidUtilities.getTypeface(""); if (sgInitTf != null) textPaint.setTypeface(sgInitTf);'
+    pattern = r"textPaint\\.setAntiAlias\\(true\\);(?!\\s*" + re.escape(stmt) + r")"
+    return re.sub(pattern, lambda m: m.group(0) + " " + stmt, s)
+
+
 def apply():
     fonts_dir = "TMessagesProj/src/main/assets/fonts"
     os.makedirs(fonts_dir, exist_ok=True)
@@ -155,11 +163,7 @@ def apply():
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java",
                lambda s: s.replace("textPaint.setTypeface(typeface);",
                                    "Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? \"fonts/rmedium.ttf\" : \"\"); textPaint.setTypeface(sgTf != null ? sgTf : typeface);"))
-    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedTextView.java",
-               lambda s: s.replace("textPaint.setTypeface(typeface);",
-                                   "Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? \"fonts/rmedium.ttf\" : \"\"); textPaint.setTypeface(sgTf != null ? sgTf : typeface);")
-                          .replace("textPaint.setAntiAlias(true);",
-                                   "textPaint.setAntiAlias(true); Typeface sgInitTf = AndroidUtilities.getTypeface(\"\"); if (sgInitTf != null) textPaint.setTypeface(sgInitTf);"))
+    patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedTextView.java", patch_animated_text_view)
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/LinkSpanDrawable.java", patch_constructor_font)
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextBoldCursor.java", patch_constructor_font)
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java",
