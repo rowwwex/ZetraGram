@@ -64,9 +64,6 @@ import tw.nekomimi.nekogram.helpers.PasscodeHelper;
  * Раскрывающийся список аккаунтов под шапкой шторки.
  * exteraGram: {@code com/exteragram/messenger/drawer/DrawerAccountPickerView.java} (858 строк).
  *
- * Не переносится «бейдж exteraGram» ({@code BadgesController} / {@code BadgeDTO}) — это
- * запрос к серверу exteraGram, которого у нас нет. Из-за этого убраны {@code badgeOverride},
- * {@code loadAccounts(BadgeDTO)} и второй правый drawable у имени.
  */
 public class DrawerAccountPickerView extends FrameLayout {
 

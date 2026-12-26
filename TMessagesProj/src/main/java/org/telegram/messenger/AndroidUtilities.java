@@ -2558,7 +2558,111 @@ public class AndroidUtilities {
         return result;
     }
 
+
+    private static int cachedFontMode = -1;
+    private static Typeface customReg;
+    private static Typeface customBold;
+
+    public static void applyFontToViewTree(android.view.View v) {
+        if (v == null) return;
+        int mode = ApplicationLoader.applicationContext != null
+            ? ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0) : 0;
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) v;
+            Typeface old = tv.getTypeface();
+            boolean isBold = old != null && old.isBold();
+            if (mode == 0) {
+                tv.setTypeface(isBold ? bold() : Typeface.DEFAULT);
+            } else {
+                Typeface tf = getCustomFont(isBold);
+                if (tf != null) tv.setTypeface(tf);
+            }
+        } else if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applyFontToViewTree(vg.getChildAt(i));
+            }
+        }
+    }
+
+    public static void resetCustomFont() {
+        cachedFontMode = -1;
+        customReg = null;
+        customBold = null;
+        typefaceCache.clear();
+        try {
+            Typeface reg = getCustomFont(false);
+            Typeface bld = getCustomFont(true);
+            for (java.lang.reflect.Field f : org.telegram.ui.ActionBar.Theme.class.getDeclaredFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (f.getType() == android.text.TextPaint.class) {
+                    f.setAccessible(true);
+                    android.text.TextPaint tp = (android.text.TextPaint) f.get(null);
+                    if (tp != null) {
+                        boolean isB = f.getName().toLowerCase(java.util.Locale.US).contains("bold")
+                                   || (tp.getTypeface() != null && tp.getTypeface().isBold());
+                        tp.setTypeface(isB ? (bld != null ? bld : bold()) : (reg != null ? reg : Typeface.DEFAULT));
+                    }
+                } else if (f.getType() == android.text.TextPaint[].class) {
+                    f.setAccessible(true);
+                    android.text.TextPaint[] arr = (android.text.TextPaint[]) f.get(null);
+                    if (arr != null) {
+                        boolean isB = f.getName().toLowerCase(java.util.Locale.US).contains("bold");
+                        for (android.text.TextPaint tp : arr) {
+                            if (tp != null) {
+                                boolean bItem = isB || (tp.getTypeface() != null && tp.getTypeface().isBold());
+                                tp.setTypeface(bItem ? (bld != null ? bld : bold()) : (reg != null ? reg : Typeface.DEFAULT));
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static Typeface getCustomFontByMode(int mode, boolean bold) {
+        if (ApplicationLoader.applicationContext == null || mode == 0) return null;
+        try {
+            Typeface base = null;
+            if (mode == 99) {
+                java.io.File cf = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "zg_custom_font.ttf");
+                if (cf.exists() && cf.length() > 0) base = Typeface.createFromFile(cf);
+            } else {
+                String file = mode == 1 ? "sg_euclid.ttf" : (mode == 2 ? "sg_geoform.ttf" : (mode == 3 ? "sg_inter.ttf" : (mode == 4 ? "sg_thin.ttf" : (mode == 5 ? "sg_serif.ttf" : (mode == 6 ? "sg_jetbrains.ttf" : "sg_script.ttf")))));
+                base = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/" + file);
+            }
+            if (base == null) return null;
+            return bold ? Typeface.create(base, Typeface.BOLD) : base;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Typeface getCustomFont(boolean bold) {
+        if (ApplicationLoader.applicationContext == null) return null;
+        int mode = ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0);
+        if (mode == 0) return null;
+        if (mode != cachedFontMode) {
+            cachedFontMode = mode;
+            customReg = getCustomFontByMode(mode, false);
+            customBold = getCustomFontByMode(mode, true);
+        }
+        return bold ? customBold : customReg;
+    }
+
+
+
     public static Typeface getTypeface(String assetPath) {
+
+        int sgMode = ApplicationLoader.applicationContext != null
+            ? ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0) : 0;
+        if (sgMode != 0) {
+            boolean wantBold = assetPath != null && (assetPath.contains("Bold") || assetPath.contains("Medium"));
+            Typeface tf = getCustomFont(wantBold);
+            if (tf != null) return tf;
+        }
+
+
         return typefaceCache.computeIfAbsent(assetPath, path -> {
             try {
                 if (NekoConfig.typeface.Bool()) {

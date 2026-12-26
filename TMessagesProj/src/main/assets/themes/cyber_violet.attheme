@@ -1,0 +1,18 @@
+!meta
+name: Cyber Violet
+author: ZetraGram
+is_dark: true
+
+windowBackgroundWhite: #120a2e
+windowBackgroundGray: #1f1045
+windowBackgroundWhiteBlackText: #ffffff
+windowBackgroundWhiteGrayText: #000000
+chat_outBubble: #7c4dff
+chat_inBubble: #2d1b4e
+chat_outBubbleText: #000000
+chat_inBubbleText: #000000
+chat_timeOut: #e0e0e0
+chat_timeIn: #b0b0b0
+chat_actionBar: #120a2e
+chat_actionBarTitle: #ffffff
+chat_messagePanel: #000000

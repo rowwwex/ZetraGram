@@ -21,6 +21,9 @@ import threading
 
 HOST = "127.0.0.1"
 PORT = 42690
+MAX_REQUEST_BYTES = 14 * 1024 * 1024
+MAX_PLUGIN_BYTES = 10 * 1024 * 1024
+MAX_CLIENTS = 8
 
 _server = None
 _failed = False
@@ -28,10 +31,8 @@ _start_lock = threading.Lock()
 
 _debugger = {"listening": False, "host": None, "port": None, "platform": None}
 
-# Токен сессии. Порт слушается на 127.0.0.1, но на Android это не граница:
-# любое приложение на устройстве может подключиться и через write_plugin
-# поставить свой плагин. Токен пишется в файл внутри каталога приложения и в
-# лог, так что инструмент разработчика достаёт его через adb.
+# Токен сессии хранится только во внутреннем каталоге приложения.
+# Не выводить его в системный лог: логи могут попасть в bug report.
 _token = None
 TOKEN_FILE = ".devserver_token"
 _FREE_COMMANDS = frozenset({"ping"})
@@ -50,10 +51,9 @@ def _publish_token(token: str) -> None:
         path = os.path.join(file_utils.get_plugins_dir(), TOKEN_FILE)
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(token)
-        _log(f"token written to {path}")
+        _log("development session token stored in app-private storage")
     except Exception as e:
-        _log(f"cannot write token file: {e}")
-    _log(f"token: {token}")
+        _log(f"cannot write development session token: {type(e).__name__}")
 
 
 def _log(message):
@@ -136,10 +136,14 @@ def _cmd_write_plugin(request):
     content = request.get("content")
     if not isinstance(content, str):
         raise ValueError("missing content (base64-encoded plugin source)")
+    if len(content) > ((MAX_PLUGIN_BYTES + 2) // 3) * 4:
+        raise ValueError("plugin source exceeds the size limit")
     try:
-        data = base64.b64decode(content)
+        data = base64.b64decode(content, validate=True)
     except (binascii.Error, ValueError) as e:
-        raise ValueError(f"content is not valid base64: {e}")
+        raise ValueError("content is not valid base64") from e
+    if len(data) > MAX_PLUGIN_BYTES:
+        raise ValueError("plugin source exceeds the size limit")
 
     filename = request.get("filename") or (plugin_id + ".py")
     filename = os.path.basename(str(filename))
@@ -189,8 +193,17 @@ def _cmd_remove_plugin(request):
 
 def _cmd_start_debugger(request):
     host = str(request.get("host") or "127.0.0.1")
-    port = int(request.get("port") or 5678)
+    if host not in ("127.0.0.1", "::1"):
+        raise ValueError("debugger must bind to loopback only")
+    try:
+        port = int(request.get("port") or 5678)
+    except (TypeError, ValueError) as e:
+        raise ValueError("invalid debugger port") from e
+    if not 1024 <= port <= 65535:
+        raise ValueError("debugger port must be between 1024 and 65535")
     platform = str(request.get("platform") or "vscode")
+    if platform not in ("vscode", "pycharm", "other"):
+        raise ValueError("unsupported debugger platform")
     if _debugger["listening"]:
         return {"ok": True, "debugger": dict(_debugger),
                 "note": "debugger already listening"}
@@ -287,14 +300,22 @@ def dispatch(request: dict) -> dict:
 # Server plumbing
 
 class _Handler(socketserver.StreamRequestHandler):
+    def setup(self):
+        self.request.settimeout(10)
+        super().setup()
+
     def handle(self):
         while True:
             try:
-                line = self.rfile.readline()
+                line = self.rfile.readline(MAX_REQUEST_BYTES + 1)
             except Exception:
                 return
             if not line:
                 return  # client went away
+            if len(line) > MAX_REQUEST_BYTES:
+                self._respond({"#": None, "ok": False,
+                               "error": "request exceeds the size limit"})
+                return
             line = line.strip()
             if not line:
                 continue
@@ -318,7 +339,29 @@ class _Handler(socketserver.StreamRequestHandler):
 
 class _Server(socketserver.ThreadingTCPServer):
     daemon_threads = True
+    block_on_close = False
     allow_reuse_address = True
+    request_queue_size = MAX_CLIENTS
+
+    def __init__(self, server_address, RequestHandlerClass):
+        self._client_slots = threading.BoundedSemaphore(MAX_CLIENTS)
+        super().__init__(server_address, RequestHandlerClass)
+
+    def process_request(self, request, client_address):
+        if not self._client_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._client_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._client_slots.release()
 
 
 def start() -> bool:

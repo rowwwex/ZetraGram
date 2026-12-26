@@ -1381,7 +1381,7 @@ public class PluginsController extends com.exteragram.messenger.plugins.PluginsC
 
     public static boolean isSettingsLink(String path, android.net.Uri data) {
         return path != null && data != null
-                && ("exterasettings".equalsIgnoreCase(path) || "exteraless".equalsIgnoreCase(path))
+                && ("exterasettings".equalsIgnoreCase(path) || "ZetraGram".equalsIgnoreCase(path))
                 && !TextUtils.isEmpty(data.getQueryParameter("p"));
     }
 

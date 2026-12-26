@@ -1,113 +1,117 @@
+"""
+Safe launcher icon replace for ZetraGram.
+- Overwrites ONLY mipmap-*/ic_launcher.png and ic_launcher_round.png
+- Never writes <adaptive-icon>
+- Never touches drawable/ or google/telegram icons
+"""
 import os
 import re
 from PIL import Image
 
+LEGACY_SCALE = 0.82  # keep logo inside launcher mask
+
+
 def patch_file(path, fn):
-    if os.path.exists(path):
-        with open(path, 'r', encoding='utf-8') as f:
-            txt = f.read()
-        new_txt = fn(txt)
-        if new_txt != txt:
-            with open(path, 'w', encoding='utf-8') as f:
-                f.write(new_txt)
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        txt = f.read()
+    new_txt = fn(txt)
+    if new_txt != txt:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_txt)
+
+
+def sample_bg(im):
+    w, h = im.size
+    pts = [(w // 2, 2), (w // 2, h - 3), (2, h // 2), (w - 3, h // 2)]
+    rs = gs = bs = 0
+    for x, y in pts:
+        r, g, b = im.getpixel((x, y))[:3]
+        rs += r
+        gs += g
+        bs += b
+    return (rs // 4, gs // 4, bs // 4)
+
+
+def make_legacy_icon(im, size, bg_rgb, scale=LEGACY_SCALE):
+    """Full square PNG for mipmap launcher (no adaptive XML)."""
+    base = Image.new("RGB", (size, size), bg_rgb)
+    content = max(1, int(size * scale))
+    scaled = im.resize((content, content), Image.LANCZOS).convert("RGB")
+    off = (size - content) // 2
+    base.paste(scaled, (off, off))
+    return base
+
 
 def apply():
     icons_dir = "TMessagesProj/src/main/assets/zg_icons"
     res_dir = "TMessagesProj/src/main/res"
-    nodpi_dir = os.path.join(res_dir, "drawable-nodpi")
-    os.makedirs(nodpi_dir, exist_ok=True)
-    ns_android = "http://schemas." + "android" + ".com/apk/res/android"
 
-    icon_files = [
-        ("ic_launcher",    "exteraless", "1.png"),
-        ("blueprint_icon", "blueprint",  "2.png"),
-        ("red_icon",       "red",        "3.png"),
-        ("nya_icon",       "nya",        "4.png"),
-        ("ayu_icon",       "ayu",        "5.png"),
-        ("quack_icon",     "quack",      "6.png"),
-        ("go_icon",        "go",         "7.png"),
-        ("hand_icon",      "hand",       "8.png"),
-        ("mono_icon",      "mono",       "9.png"),
-        ("nothing_icon",   "nothing",    "10.png"),
-        ("plus_icon",      "plus",       "11.png"),
-    ]
+    # Remove any broken adaptive leftovers from older patches
+    nodpi = os.path.join(res_dir, "drawable-nodpi")
+    if os.path.isdir(nodpi):
+        for fn in os.listdir(nodpi):
+            if fn.startswith("zg_adaptive_") and fn.endswith(".xml"):
+                try:
+                    os.remove(os.path.join(nodpi, fn))
+                    print("[icons] removed", fn)
+                except OSError:
+                    pass
 
-    for alias_name, key_tag, fname in icon_files:
-        src = os.path.join(icons_dir, fname)
-        if not os.path.exists(src):
-            continue
-
-        # Исходная картинка целиком, без уменьшения и без вклейки в квадрат
-        raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
-
-        # Цвет фона = среднее по серединам краёв (в углах могут быть облака)
-        pts = [(256, 2), (256, 509), (2, 256), (509, 256)]
-        rs = gs = bs = 0
-        for (x, y) in pts:
-            r, g, b = raw_im.getpixel((x, y))
-            rs += r; gs += g; bs += b
-        bg_hex = "#{:02X}{:02X}{:02X}".format(rs // 4, gs // 4, bs // 4)
-
-        bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
-
-        # Foreground = картинка на весь слой, без отступов
-        raw_im.save(os.path.join(nodpi_dir, fg_name + ".png"))
-        with open(os.path.join(nodpi_dir, bg_name + ".xml"), "w", encoding="utf-8") as f:
-            f.write(f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n')
-
-        fg_xml = f'<bitmap xmlns:android="{ns_android}" android:src="@drawable/{fg_name}"/>\n'
-        bg_xml = f'<shape xmlns:android="{ns_android}"><solid android:color="{bg_hex}"/></shape>\n'
-
-        # Adaptive icon: foreground на весь canvas, маска сама ровно обрежет края
-        adaptive_xml = (
-            '<?xml version="1.0" encoding="utf-8"?>\n'
-            f'<adaptive-icon xmlns:android="{ns_android}">\n'
-            f'    <background android:drawable="@drawable/{bg_name}"/>\n'
-            f'    <foreground android:drawable="@drawable/{fg_name}"/>\n'
-            '</adaptive-icon>\n'
-        )
-
+    # Default launcher = exteraless source 1.png
+    src_default = os.path.join(icons_dir, "1.png")
+    if os.path.exists(src_default):
+        raw = Image.open(src_default).convert("RGB")
+        raw_512 = raw.resize((512, 512), Image.LANCZOS)
+        bg = sample_bg(raw_512)
         for d in os.listdir(res_dir):
+            if not d.startswith("mipmap"):
+                continue
             d_path = os.path.join(res_dir, d)
             if not os.path.isdir(d_path):
                 continue
-            if "anydpi-v26" in d:
-                for fn in os.listdir(d_path):
-                    fl = fn.lower()
-                    if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
-                        continue
-                    if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
-                        with open(os.path.join(d_path, fn), "w", encoding="utf-8") as f:
-                            f.write(adaptive_xml)
-            elif d.startswith(("drawable", "mipmap")):
-                for fn in os.listdir(d_path):
-                    fl = fn.lower()
-                    if any(s in fl for s in ("telegram", "classic", "ocean", "premium", "turbo", "night")):
-                        continue
-                    if key_tag in fl or (key_tag == "exteraless" and "ic_launcher" in fl):
-                        fp = os.path.join(d_path, fn)
-                        if fl.endswith(".png"):
-                            sz = Image.open(fp).size
-                            raw_im.resize(sz, Image.LANCZOS).save(fp)
-                        elif fl.endswith(".xml") and "foreground" in fl:
-                            with open(fp, "w", encoding="utf-8") as f:
-                                f.write(fg_xml)
-                        elif fl.endswith(".xml") and "background" in fl:
-                            with open(fp, "w", encoding="utf-8") as f:
-                                f.write(bg_xml)
+            for fn in ("ic_launcher.png", "ic_launcher_round.png"):
+                fp = os.path.join(d_path, fn)
+                if not os.path.exists(fp):
+                    continue
+                try:
+                    sz = Image.open(fp).size
+                except Exception:
+                    sz = (192, 192)
+                side = max(sz[0], sz[1], 48)
+                out = make_legacy_icon(raw_512, side, bg).resize(sz, Image.LANCZOS)
+                out.save(fp, "PNG")
+                print("[icons] replaced", d + "/" + fn)
+    else:
+        print("[icons] WARN: no assets/zg_icons/1.png")
 
+    # Optional: other preset icons if named files exist in mipmap (ic_launcher_*)
+    # labels only
     icon_names = {
-        "Exteraless": "ZetraGram", "Blueprint": "Neon Rose", "Red": "Nothing",
-        "Nya": "Deep Cobalt", "Ayu": "Cyber Violet", "Quack": "Sunset",
-        "Go": "Plasma", "Hand": "Emerald", "Mono": "Azure",
-        "Nothing": "Mint Pulse", "Plus": "Light",
+        "Exteraless": "ZetraGram",
+        "Blueprint": "Neon Rose",
+        "Red": "Nothing",
+        "Nya": "Deep Cobalt",
+        "Ayu": "Cyber Violet",
+        "Quack": "Sunset",
+        "Go": "Plasma",
+        "Hand": "Emerald",
+        "Mono": "Azure",
+        "Nothing": "Mint Pulse",
+        "Plus": "Light",
     }
-    for root, _, files in os.walk("TMessagesProj/src/main/res"):
+    for root, _, files in os.walk(res_dir):
         for fn in files:
             if fn.startswith("strings") and fn.endswith(".xml"):
-                p = os.path.join(root, fn)
+                path = os.path.join(root, fn)
                 for old_n, new_n in icon_names.items():
-                    patch_file(p, lambda s, o=old_n, n=new_n: re.sub(rf'(name="AppIcon{o}"[^>]*>)[^<]+<', rf'\g<1>{n}<', s))
-
-    # AppIconsSelectorCell НЕ патчим: оригинальный код рисует превью ровно
-    # (стандартные иконки это доказывают). Ломали превью именно прошлые правки.
+                    patch_file(
+                        path,
+                        lambda s, o=old_n, n=new_n: re.sub(
+                            r'(name="AppIcon%s"[^>]*>)[^<]+<' % o,
+                            r"\g<1>%s<" % n,
+                            s,
+                        ),
+                    )
+    print("[icons] done (mipmap PNG only, no adaptive-icon)")

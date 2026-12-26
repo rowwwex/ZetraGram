@@ -45,7 +45,7 @@ import tw.nekomimi.nekogram.settings.NekoTranslatorSettingsActivity;
 public class SettingsHelper {
 
     private static final String HOST_NAGRAM = "nasettings";
-    private static final String HOST_EXTERALESS = "exteraless";
+    private static final String HOST_EXTERALESS = "ZetraGram";
 
     private static final Map<String, String> SEARCH_TITLE_ALIASES = new HashMap<>();
     private static final Map<String, String> TRANSLATOR_ROWS = new HashMap<>();
@@ -164,7 +164,7 @@ public class SettingsHelper {
             return null;
         }
         switch (key) {
-            case "exteraless":
+            case "ZetraGram":
                 return HOST_EXTERALESS + "/settings";
             case "exteraless_general":
                 return HOST_EXTERALESS + "/general";
@@ -300,7 +300,7 @@ public class SettingsHelper {
                 case "t":
                     fragment = nekox_fragment = new NekoTranslatorSettingsActivity();
                     break;
-                case "exteraless":
+                case "ZetraGram":
                     fragment = neko_fragment = new OpenExteraSettingsActivity();
                     break;
                 case "exteraless_general":

@@ -3043,7 +3043,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (AppearanceConfig.folderNameAsTitle() && filterTabsView != null && filterTabsView.getCurrentTabId() != filterTabsView.getDefaultTabId()) {
             return;
         }
-        actionBar.setTitle(actionBarTitleNax, statusDrawable);
+        actionBar.setTitle("ZetraGram");
         if (dialogStoriesCell != null) {
             dialogStoriesCell.setLogoTitle(actionBarTitleNax, true, false, false);
         }
@@ -3569,43 +3569,43 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (onlySelect) {
             actionBar.setBackButtonImage(R.drawable.ic_ab_back);
             if (initialDialogsType == DIALOGS_TYPE_BOT_SELECT_VERIFY) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.BotChooseChatToVerify));
+                actionBar.setTitle("ZetraGram");
             } else if (isReplyTo) {
-                actionBar.setTitle(actionBarTitleNax = LocaleController.getString(R.string.ReplyToDialog));
+                actionBar.setTitle("ZetraGram");
             } else if (isQuote) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.QuoteTo));
+                actionBar.setTitle("ZetraGram");
             } else if (initialDialogsType == DIALOGS_TYPE_FORWARD && selectAlertString == null) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.ForwardTo));
+                actionBar.setTitle("ZetraGram");
             } else if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.SelectChats));
+                actionBar.setTitle("ZetraGram");
             } else if (initialDialogsType == DIALOGS_TYPE_START_ATTACH_BOT) {
                 if (allowBots && !allowUsers && !allowGroups && !allowChannels) {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseBot));
+                    actionBar.setTitle("ZetraGram");
                 } else if (allowUsers && !allowBots && !allowGroups && !allowChannels) {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseUser));
+                    actionBar.setTitle("ZetraGram");
                 } else if (allowGroups && !allowUsers && !allowBots && !allowChannels) {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseGroup));
+                    actionBar.setTitle("ZetraGram");
                 } else if (allowChannels && !allowUsers && !allowBots && !allowGroups) {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseChannel));
+                    actionBar.setTitle("ZetraGram");
                 } else {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.SelectChat));
+                    actionBar.setTitle("ZetraGram");
                 }
             } else if (requestPeerType instanceof TLRPC.TL_requestPeerTypeUser) {
                 if (((TLRPC.TL_requestPeerTypeUser) requestPeerType).bot != null) {
                     if (((TLRPC.TL_requestPeerTypeUser) requestPeerType).bot) {
-                        actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseBot));
+                        actionBar.setTitle("ZetraGram");
                     } else {
-                        actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseUser));
+                        actionBar.setTitle("ZetraGram");
                     }
                 } else {
-                    actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseUser));
+                    actionBar.setTitle("ZetraGram");
                 }
             } else if (requestPeerType instanceof TLRPC.TL_requestPeerTypeBroadcast) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseChannel));
+                actionBar.setTitle("ZetraGram");
             } else if (requestPeerType instanceof TLRPC.TL_requestPeerTypeChat) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.ChooseGroup));
+                actionBar.setTitle("ZetraGram");
             } else {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.SelectChat));
+                actionBar.setTitle("ZetraGram");
             }
             ThemeBind.backgroundColor(actionBar, Theme.key_windowBackgroundWhite, getResourceProvider());
             actionBar.setOnLongClickListener(v -> {
@@ -3620,9 +3620,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 actionBar.setBackButtonDrawable(backDrawable = new BackDrawable(false));
             }
             if (folderId != 0) {
-                actionBar.setTitle(actionBarTitleNax = getString(R.string.ArchivedChats));
+                actionBar.setTitle("ZetraGram");
             } else if (communityId != 0) {
-                actionBar.setTitle(DialogObject.getName(community));
+                actionBar.setTitle("ZetraGram");
                 actionBar.setAdditionalTextLeft(dp(28));
                 communityAvatarDrawable = new AvatarDrawable(community);
                 communityAvatarImage = new BackupImageView(getContext());
@@ -3635,7 +3635,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                actionBar.setTitle(actionBarTitleNax = TypefaceHelper.getTitleText(currentAccount), statusDrawable);
+                actionBar.setTitle("ZetraGram");
                 actionBar.setOnLongClickListener(v -> {
                     if (NekoConfig.hideAllTab.Bool() && filterTabsView != null && filterTabsView.getCurrentTabId() != Integer.MAX_VALUE) {
                         filterTabsView.toggleAllTabs(true);
@@ -4012,7 +4012,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             dialogStoriesCell.setLogoTitle(title, tab.isDefault, animated, forward);
                         }
                     } else {
-                        actionBar.setTitle(actionBarTitleNax, statusDrawable);
+                        actionBar.setTitle("ZetraGram");
                         if (dialogStoriesCell != null) {
                             dialogStoriesCell.setLogoTitle(actionBarTitleNax, true, animated, forward);
                         }
@@ -7248,7 +7248,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (AppearanceConfig.folderNameAsTitle()) {
                         actionBar.setTitleAnimatedX(actionBarTitleNax, statusDrawable, false, 250);
                     } else {
-                        actionBar.setTitle(actionBarTitleNax, statusDrawable);
+                        actionBar.setTitle("ZetraGram");
                     }
                 }
             }
@@ -10902,7 +10902,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 final String title = LocaleController.getString(initialDialogsType == 3 && selectAlertString == null ? R.string.ForwardTo : R.string.SelectChat);
                 actionBarTitleNax = title;
                 if (wasSelectedDialogsEmpty == selectedDialogs.isEmpty()) {
-                    actionBar.setTitle(title);
+                    actionBar.setTitle("ZetraGram");
                 } else {
                     actionBar.setTitleAnimated(title, true, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
                 }
@@ -10936,7 +10936,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 writeButton.setStarsPrice(price, messagesCount);
                 commentView.updateSendButtonPaid();
                 if (wasSelectedDialogsEmpty == selectedDialogs.isEmpty()) {
-                    actionBar.setTitle(actionBarTitleNax = LocaleController.formatPluralString("Recipient", selectedDialogs.size()));
+                    actionBar.setTitle("ZetraGram");
                 } else {
                     actionBar.setTitleAnimated(LocaleController.formatPluralString("Recipient", selectedDialogs.size()), false, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
                 }
@@ -11211,7 +11211,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (communityId != 0 && communityAvatarImage != null) {
                 if ((mask & MessagesController.UPDATE_MASK_CHAT) != 0 || (mask & MessagesController.UPDATE_MASK_AVATAR) != 0 || (mask & MessagesController.UPDATE_MASK_CHAT_AVATAR) != 0 || (mask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0) {
                     community = getMessagesController().getChat(communityId);
-                    actionBar.setTitle(DialogObject.getName(community));
+                    actionBar.setTitle("ZetraGram");
                     communityAvatarImage.setForUserOrChat(community, communityAvatarDrawable);
                 }
             }

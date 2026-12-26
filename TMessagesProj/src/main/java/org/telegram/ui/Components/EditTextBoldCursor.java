@@ -223,7 +223,7 @@ public class EditTextBoldCursor extends EditTextEffects {
     }
 
     public EditTextBoldCursor(Context context) {
-        super(context);
+        super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);
         if (Build.VERSION.SDK_INT >= 26) {
             setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }

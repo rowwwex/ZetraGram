@@ -1,0 +1,18 @@
+!meta
+name: Sunset
+author: ZetraGram
+is_dark: true
+
+windowBackgroundWhite: #1a1a1a
+windowBackgroundGray: #252525
+windowBackgroundWhiteBlackText: #ffffff
+windowBackgroundWhiteGrayText: #aaaaaa
+chat_outBubble: #ff9800
+chat_inBubble: #333333
+chat_outBubbleText: #ffffff
+chat_inBubbleText: #ffffff
+chat_timeOut: #cccccc
+chat_timeIn: #aaaaaa
+chat_actionBar: #1a1a1a
+chat_actionBarTitle: #ffffff
+chat_messagePanel: #252525

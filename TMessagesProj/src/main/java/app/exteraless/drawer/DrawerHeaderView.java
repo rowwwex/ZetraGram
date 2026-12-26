@@ -48,8 +48,6 @@ import tw.nekomimi.nekogram.NekoConfig;
  * Шапка бокового меню: аватар 72dp, переключатель темы, пилюля прокси, имя и подпись.
  *
  * Отличия от exteraGram:
- * — нет «бейджа exteraGram» ({@code BadgesController}/{@code BadgeDTO}): это его сервер,
- *   поэтому убраны {@code exteraBadgeDrawable}, {@code onBadgeClick} и второй правый drawable;
  * — иконки прокси взяты из NagramX ({@code proxy_on_solar}/{@code proxy_off_solar}) —
  *   {@code drawer_proxy_on/off} из exteraGram в ресурсах форка нет;
  * — подпись пинга собирается вручную: строки {@code NavigationDrawerProxyPingShort}

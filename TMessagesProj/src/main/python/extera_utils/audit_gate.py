@@ -376,6 +376,22 @@ def _is_runtime_file(path: Optional[str]) -> bool:
         target = path
     if is_sensitive_app_path(target):
         return False
+
+    # Файлы приложения не становятся файлами Python runtime только
+    # потому, что каталог приложения расположен внутри sys.prefix.
+    try:
+        from file_utils import get_files_dir
+        files_dir = get_files_dir()
+        if files_dir:
+            files_root = os.path.realpath(files_dir)
+            chaquopy_root = os.path.realpath(
+                os.path.join(files_root, "chaquopy")
+            )
+            if _within(target, files_root) and not _within(target, chaquopy_root):
+                return False
+    except Exception:
+        pass
+
     for prefix in _runtime_paths():
         if target == prefix or target.startswith(prefix + os.sep):
             return True

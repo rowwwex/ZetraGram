@@ -8,13 +8,29 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
 
 public class LauncherIconController {
+    private static final String ICON_PREFS = "zetragram_launcher_icon";
+    private static final String SELECTED_ICON = "selected_icon";
+
     public static void tryFixLauncherIconIfNeeded() {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null) {
+            return;
+        }
+        String saved = ctx.getSharedPreferences(ICON_PREFS, Context.MODE_PRIVATE)
+                .getString(SELECTED_ICON, null);
+        if (saved != null) {
+            try {
+                setIcon(LauncherIcon.valueOf(saved));
+                return;
+            } catch (IllegalArgumentException ignored) {
+                // Unknown value from an older build; continue with PackageManager state.
+            }
+        }
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;
             }
         }
-
         setIcon(LauncherIcon.EXTERALESS);
     }
 
@@ -30,6 +46,11 @@ public class LauncherIconController {
 
     public static void setIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null || icon == null) {
+            return;
+        }
+        ctx.getSharedPreferences(ICON_PREFS, Context.MODE_PRIVATE)
+                .edit().putString(SELECTED_ICON, icon.name()).apply();
         PackageManager pm = ctx.getPackageManager();
         for (LauncherIcon i : LauncherIcon.values()) {
             pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
