@@ -32,7 +32,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private int brandRow;
     private int clientHeaderRow, forkInfoRow;
-    private int updateHeaderRow, changelogRow;
     private int categoriesHeaderRow;
     private int generalRow, appearRow, glassRow, fontsRow;
     private int chatsRow, pluginsRow, otherRow;
@@ -45,8 +44,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         brandRow = addRow("zgBrand");
         clientHeaderRow = addRow("zgClientHeader");
         forkInfoRow = addRow("zgForkInfo");
-        updateHeaderRow = addRow("zgUpdateHeader");
-        changelogRow = addRow("zgChangelog");
         categoriesHeaderRow = addRow("zgCategories");
         generalRow = addRow("zgGeneral");
         appearRow = addRow("zgAppearance");
@@ -127,7 +124,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             if (position == brandRow) return TYPE_BRAND;
             if (position == ringRow) return TYPE_OWED_REPLY;
             if (position == ringCreditRow) return TYPE_CREDIT;
-            if (position == clientHeaderRow || position == updateHeaderRow || position == categoriesHeaderRow) {
+            if (position == clientHeaderRow || position == categoriesHeaderRow) {
                 return TYPE_HEADER;
             }
             if (position == bottomShadowRow) return TYPE_SHADOW;
@@ -239,14 +236,11 @@ ver.setText(v);
                 if (vt == TYPE_HEADER) {
                     HeaderCell cell = (HeaderCell) holder.itemView;
                     if (position == clientHeaderRow) cell.setText("О клиенте");
-                    else if (position == updateHeaderRow) cell.setText("Об обновлении");
                     else if (position == categoriesHeaderRow) cell.setText("Категории");
                 } else if (vt == TYPE_TEXT) {
                     TextCell cell = (TextCell) holder.itemView;
                     if (position == forkInfoRow) {
                         cell.setTextAndIcon("Архитектура и сведения", R.drawable.msg_language, true);
-                    } else if (position == changelogRow) {
-                        cell.setTextAndIcon("Что нового?", R.drawable.msg_notifications, false);
                     } else if (position == generalRow) {
                         cell.setTextAndIcon("Основные", R.drawable.msg_media, true);
                     } else if (position == appearRow) {
@@ -270,19 +264,26 @@ ver.setText(v);
 }
 
 class ZgArchInfoActivity extends BaseNekoSettingsActivity {
-    private int h1, baseRow, h2, chanRow, h3, authorRow, h4, srcRow;
+    private static final int TYPE_CREDIT = 101;
+    private int changelogRow;
+    private int h1, projectRow, projectChannelRow;
+    private int h2, baseRow, baseChannelRow;
+    private int h3, finegramChannelRow, finegramSourceRow, creditRow;
 
     @Override
     protected void updateRows() {
         super.updateRows();
-        h1 = addRow("h1");
+        changelogRow = addRow("changelog");
+        h1 = addRow("project_header");
+        projectRow = addRow("project");
+        projectChannelRow = addRow("project_channel");
+        h2 = addRow("base_header");
         baseRow = addRow("base");
-        h2 = addRow("h2");
-        chanRow = addRow("chan");
-        h3 = addRow("h3");
-        authorRow = addRow("author");
-        h4 = addRow("h4");
-        srcRow = addRow("src");
+        baseChannelRow = addRow("base_channel");
+        h3 = addRow("thanks_header");
+        finegramChannelRow = addRow("finegram_channel");
+        finegramSourceRow = addRow("finegram_source");
+        creditRow = addRow("finegram_credit");
     }
 
     @Override
@@ -306,12 +307,85 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
         }
     }
 
+    private void showChangelog() {
+        if (getParentActivity() == null) return;
+        AlertDialog loading = new AlertDialog.Builder(getParentActivity())
+                .setTitle("Что нового?")
+                .setMessage("Загружаем список изменений…")
+                .setNegativeButton("Закрыть", null)
+                .create();
+        loading.show();
+        new Thread(() -> {
+            String result;
+            javax.net.ssl.HttpsURLConnection connection = null;
+            try {
+                java.net.URL url = new java.net.URL(
+                        "https://raw.githubusercontent.com/rowwwex/ZetraGram/main/changelog.json");
+                connection = (javax.net.ssl.HttpsURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("User-Agent", "ZetraGram");
+                int code = connection.getResponseCode();
+                if (code != 200) throw new java.io.IOException("HTTP " + code);
+                try (java.io.InputStream input = connection.getInputStream();
+                     java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int total = 0, count;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 256 * 1024) throw new java.io.IOException("Changelog is too large");
+                        output.write(buffer, 0, count);
+                    }
+                    org.json.JSONArray versions = new org.json.JSONObject(
+                            output.toString("UTF-8")).optJSONArray("versions");
+                    if (versions == null || versions.length() == 0) {
+                        throw new java.io.IOException("Changelog has no versions");
+                    }
+                    StringBuilder text = new StringBuilder();
+                    for (int i = 0; i < versions.length(); i++) {
+                        org.json.JSONObject item = versions.optJSONObject(i);
+                        if (item == null) continue;
+                        String version = item.optString("version", "").trim();
+                        String notes = item.optString("notes", "").trim();
+                        if (notes.isEmpty()) continue;
+                        if (text.length() > 0) text.append("\n\n");
+                        if (!version.isEmpty()) text.append(version).append("\n");
+                        text.append(notes);
+                    }
+                    if (text.length() == 0) throw new java.io.IOException("Changelog is empty");
+                    result = text.toString();
+                }
+            } catch (Exception e) {
+                result = "Не удалось загрузить список изменений. Проверь подключение и попробуй ещё раз.";
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            final String message = result;
+            AndroidUtilities.runOnUIThread(() -> {
+                try { loading.dismiss(); } catch (Throwable ignored) {}
+                if (getParentActivity() == null) return;
+                new AlertDialog.Builder(getParentActivity())
+                        .setTitle("Что нового?")
+                        .setMessage(message)
+                        .setPositiveButton("Релизы GitHub", (dialog, which) ->
+                                open("https://github.com/rowwwex/ZetraGram/releases"))
+                        .setNegativeButton("Закрыть", null)
+                        .show();
+            });
+        }, "zg-changelog").start();
+    }
+
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == baseRow) open("https://github.com/rowwwex/ZetraGram");
-        else if (position == chanRow) open("https://t.me/exteraless");
-        else if (position == authorRow) open("https://t.me/ZetraGram");
-        else if (position == srcRow) open("https://github.com/rowwwex/ZetraGram");
+        if (position == changelogRow) showChangelog();
+        else if (position == projectRow) open("https://github.com/rowwwex/ZetraGram");
+        else if (position == projectChannelRow) open("https://t.me/ZetraGram");
+        else if (position == baseRow) open("https://github.com/exteraless/exteraless");
+        else if (position == baseChannelRow) open("https://t.me/exteraless");
+        else if (position == finegramChannelRow) open("https://t.me/th3nek1t_projects");
+        else if (position == finegramSourceRow) open("https://github.com/Th3Nekit/Finegram");
     }
 
     private class ListAdapter extends BaseListAdapter {
@@ -324,16 +398,18 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
             int vt = holder.getItemViewType();
             if (vt == TYPE_HEADER) {
                 HeaderCell cell = (HeaderCell) holder.itemView;
-                if (position == h1) cell.setText("Основа клиента");
-                else if (position == h2) cell.setText("Канал исходника");
-                else if (position == h3) cell.setText("Канал автора");
-                else if (position == h4) cell.setText("Исходный код");
+                if (position == h1) cell.setText("Ядро и экосистема проекта");
+                else if (position == h2) cell.setText("Базовая платформа");
+                else if (position == h3) cell.setText("Благодарности");
             } else if (vt == TYPE_TEXT) {
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == baseRow) cell.setTextAndValue("ZetraGram", "Перейти на GitHub", true);
-                else if (position == chanRow) cell.setTextAndValue("Перейти", "@ZetraGram", true);
-                else if (position == authorRow) cell.setTextAndValue("Перейти", "@ZetraGram", true);
-                else if (position == srcRow) cell.setText("Перейти на GitHub", true);
+                if (position == changelogRow) cell.setTextAndIcon("Что нового?", R.drawable.msg_notifications, true);
+                else if (position == projectRow) cell.setTextAndValue("Исходный код", "GitHub · ZetraGram", true);
+                else if (position == projectChannelRow) cell.setTextAndValue("Наш канал", "@ZetraGram", true);
+                else if (position == baseRow) cell.setTextAndValue("exteraless", "GitHub · базовый клиент", true);
+                else if (position == baseChannelRow) cell.setTextAndValue("Канал exteraless", "@exteraless", true);
+                else if (position == finegramChannelRow) cell.setTextAndValue("Канал Th3Nekit", "@th3nek1t_projects", true);
+                else if (position == finegramSourceRow) cell.setTextAndValue("Исходный код Finegram", "GitHub", false);
             }
         }
 
@@ -344,8 +420,26 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == h1 || position == h2 || position == h3 || position == h4) return TYPE_HEADER;
+            if (position == h1 || position == h2 || position == h3) return TYPE_HEADER;
+            if (position == creditRow) return TYPE_CREDIT;
             return TYPE_TEXT;
+        }
+
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            if (viewType == TYPE_CREDIT) {
+                TextView credit = new TextView(mContext);
+                credit.setText("Благодарность Finegram и Th3Nekit за вдохновение и реализацию функции «Ждут ответа».");
+                credit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                credit.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText2));
+                credit.setPadding(AndroidUtilities.dp(21), AndroidUtilities.dp(4),
+                        AndroidUtilities.dp(21), AndroidUtilities.dp(14));
+                credit.setGravity(Gravity.CENTER_VERTICAL);
+                credit.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(credit);
+            }
+            return super.onCreateViewHolder(parent, viewType);
         }
     }
 }
