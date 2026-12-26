@@ -1,3 +1,4 @@
+// CI build verification trigger; no runtime behavior change.
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
