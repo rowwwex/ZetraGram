@@ -33,6 +33,10 @@ import androidx.core.content.ContextCompat;
 import org.telegram.ui.LaunchActivity;
 
 import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.os.Handler;
+import android.os.Looper;
 
 /** Foreground playback service for the user's local music library. */
 public class ZetraMusicPlaybackService extends Service implements AudioManager.OnAudioFocusChangeListener {
@@ -46,6 +50,10 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
     private static final int NOTIFICATION_ID = 71331;
     private static final String PREFS = "zetra_local_music_playback";
     private static volatile ZetraMusicPlaybackService instance;
+    private static final ExecutorService libraryExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private int libraryLoadGeneration;
+
 
     private final ArrayList<String> uris = new ArrayList<>();
     private final ArrayList<String> titles = new ArrayList<>();
@@ -152,10 +160,12 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
         String action = intent.getAction();
         if (ACTION_PLAY.equals(action)) {
             startForegroundNow();
-            loadLibrary();
-            index = intent.getIntExtra("index", 0);
+            final int requestedIndex = intent.getIntExtra("index", 0);
             pendingSeekPosition = 0;
-            playCurrent();
+            loadLibraryAsync(() -> {
+                index = requestedIndex;
+                playCurrent();
+            });
         } else if (ACTION_TOGGLE.equals(action)) {
             toggle();
         } else if (ACTION_NEXT.equals(action)) {
@@ -174,14 +184,18 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
             stopSelf();
             return;
         }
+
         startForegroundNow();
-        loadLibrary();
         String savedUri = preferences.getString("uri", null);
         int savedIndex = preferences.getInt("index", 0);
-        index = savedUri == null ? savedIndex : uris.indexOf(savedUri);
-        if (index < 0) index = savedIndex;
-        pendingSeekPosition = preferences.getInt("position", 0);
-        playCurrent();
+        int savedPosition = preferences.getInt("position", 0);
+
+        loadLibraryAsync(() -> {
+            index = savedUri == null ? savedIndex : uris.indexOf(savedUri);
+            if (index < 0) index = savedIndex;
+            pendingSeekPosition = savedPosition;
+            playCurrent();
+        });
     }
 
     private void saveQueuedState() {
@@ -206,26 +220,56 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
         } catch (Throwable ignored) { }
     }
 
-    private void loadLibrary() {
-        uris.clear();
-        titles.clear();
-        artists.clear();
-        String[] projection = { MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST };
-        try (Cursor cursor = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                projection, MediaStore.Audio.Media.IS_MUSIC + "!=0", null,
-                MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC")) {
-            if (cursor != null) {
-                int id = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
-                int title = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
-                int artist = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
-                while (cursor.moveToNext()) {
-                    long trackId = cursor.getLong(id);
-                    uris.add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId).toString());
-                    titles.add(cursor.getString(title));
-                    artists.add(cursor.getString(artist));
+    private void loadLibraryAsync(Runnable onLoaded) {
+        final int generation = ++libraryLoadGeneration;
+
+        libraryExecutor.execute(() -> {
+            ArrayList<String> loadedUris = new ArrayList<>();
+            ArrayList<String> loadedTitles = new ArrayList<>();
+            ArrayList<String> loadedArtists = new ArrayList<>();
+
+            String[] projection = {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.ARTIST
+            };
+
+            try (Cursor cursor = getContentResolver().query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    projection,
+                    MediaStore.Audio.Media.IS_MUSIC + "!=0",
+                    null,
+                    MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC")) {
+                if (cursor != null) {
+                    int id = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
+                    int title = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
+                    int artist = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
+
+                    while (cursor.moveToNext()) {
+                        long trackId = cursor.getLong(id);
+                        loadedUris.add(ContentUris.withAppendedId(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId).toString());
+                        loadedTitles.add(cursor.getString(title));
+                        loadedArtists.add(cursor.getString(artist));
+                    }
                 }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) { }
+
+            mainHandler.post(() -> {
+                if (generation != libraryLoadGeneration || instance != this) return;
+
+                uris.clear();
+                titles.clear();
+                artists.clear();
+
+                uris.addAll(loadedUris);
+                titles.addAll(loadedTitles);
+                artists.addAll(loadedArtists);
+
+                onLoaded.run();
+            });
+        });
     }
 
     private void playCurrent() {
@@ -480,6 +524,7 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
     }
 
     private void stopPlayback() {
+        libraryLoadGeneration++;
         try { getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply(); } catch (Throwable ignored) { }
         pendingSeekPosition = 0;
         releasePlayer();
@@ -494,6 +539,7 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
     }
 
     @Override public void onDestroy() {
+        libraryLoadGeneration++;
         releasePlayer();
         abandonAudioFocus();
         try { unregisterReceiver(noisyReceiver); } catch (Throwable ignored) { }
