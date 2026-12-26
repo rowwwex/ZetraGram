@@ -7,7 +7,6 @@ import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class AuthTokensHelper {
 
