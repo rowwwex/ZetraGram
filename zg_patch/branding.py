@@ -154,6 +154,12 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                                          .replace('"Exteraless"', '"ZetraGram"'))
             if "OpenExteraSettingsActivity" in fn:
                 def patch_prefs(s):
+                    # Эта инъекция рассчитана только на старую структуру экрана.
+                    # Современный OpenExteraSettingsActivity имеет собственные поля/строки;
+                    # частичное применение оставляет ссылки на несуществующие переменные.
+                    if "private int appearanceRow;" not in s:
+                        return s
+
                     # 1. Добавляем поля для новой структуры меню и шапки
                     s = s.replace('private int appearanceRow;', 
                                   'private int headerRow;\n    private int updateBannerRow;\n    private int changelogRow;\n    private int moreHeaderRow;\n    private int forkInfoRow;\n    private int forkDividerRow;\n    private int appearanceRow;\n    private int profileCustRow;\n    private int zgAccountRow;\n    private int sgThemesRow;\n    private int adminPanelRow;')
