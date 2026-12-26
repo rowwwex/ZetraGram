@@ -29,19 +29,29 @@ def cleanup_removed_features():
         for name in os.listdir(drawable_dir):
             if name.startswith("zg_badge_") and name.endswith(".png"):
                 os.remove(os.path.join(drawable_dir, name))
+    badge_assets = "TMessagesProj/src/main/assets/zg_badges"
+    if os.path.isdir(badge_assets):
+        for name in os.listdir(badge_assets):
+            path = os.path.join(badge_assets, name)
+            if os.path.isfile(path):
+                os.remove(path)
+        os.rmdir(badge_assets)
+    announcements = "announcements.json"
+    if os.path.exists(announcements):
+        os.remove(announcements)
 
 
 def main():
     cleanup_removed_features()
     print("=== ZetraGram Patch Start ===")
 
-    print("[1/9] icons...")
+    print("[1/7] icons...")
     icons.apply()
 
-    print("[2/9] fonts...")
+    print("[2/7] fonts...")
     fonts.apply()
 
-    print("[3/9] branding...")
+    print("[3/7] branding...")
     branding.apply()
 
     print("[4/7] chats (OwedReply / DialogCell)...")
