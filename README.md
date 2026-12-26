@@ -4,7 +4,7 @@
 
 # ZetraGram
 
-**Индивидуальный Android-клиент Telegram с глубокой визуальной кастомизацией, системой бейджей, баннерами профиля, режимом призрака и поддержкой плагинов.**
+**Android-клиент Telegram на базе exteraless с расширенными настройками интерфейса, шрифтами, поддержкой плагинов и режимом приватности.**
 
 [![Telegram](https://shields.io/badge/Telegram-%40ZetraGram-26A5E4?style=flat&logo=telegram&logoColor=white)](https://t.me/ZetraGram)
 [![Source Code](https://shields.io/badge/GitHub-Source_Code-181717?style=flat&logo=github&logoColor=white)](https://github.com/rowwwex/ZetraGram)
@@ -75,7 +75,7 @@
 
 ## What this is
 
-**ZetraGram** is a deeply customized Android fork of **[exteraless](https://github.com/exteraless/exteraless)**, built on Telegram **13.3.1**. It combines full plugin and Python scripting support with a custom font engine, adaptive Material You icons, profile banners, a badge system, and enhanced privacy features.
+**ZetraGram** is an Android fork of **[exteraless](https://github.com/exteraless/exteraless)**, built on Telegram **13.3.1**. It combines plugin and Python scripting support, custom fonts, launcher icons, OwedReply, and enhanced privacy features.
 
 * **Package name:** `com.zetragram.messenger` (installs alongside the official Telegram client)
 * **Architecture:** `arm64-v8a` (64-bit Android 8.0+ devices)
