@@ -26,22 +26,21 @@ def main():
     print("[3/9] branding...")
     branding.apply()
 
-    print("[4/9] badges...")
-    badges.apply()
+    print("[4/9] badges... SKIPPED")
 
-    print("[5/9] profile...")
+    print("[4/8] profile...")
     profile.apply()
 
-    print("[6/9] chats (OwedReply / DialogCell)...")
+    print("[5/8] chats (OwedReply / DialogCell)...")
     chats.apply()
 
-    print("[7/9] themes...")
+    print("[6/8] themes...")
     themes.apply()
 
-    print("[8/9] network_music...")
+    print("[7/8] network_music...")
     network_music.apply()
 
-    print("[9/9] peek_online...")
+    print("[8/8] peek_online...")
     peek_online.apply()
 
     print("=== ZetraGram Patch Done ===")
