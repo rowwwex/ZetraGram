@@ -53,7 +53,12 @@ def _write(p, s):
         f.write(s)
 
 def apply():
-    _write(PEEK_HELPER, HELPER_SRC)
+    # Keep a user-supplied helper intact. The fallback is generated only when
+    # the source file is absent (for clean CI checkouts).
+    if not os.path.exists(PEEK_HELPER):
+        _write(PEEK_HELPER, HELPER_SRC)
+    else:
+        print("[peek_online] preserving existing PeekOnlineHelper.java")
 
     if not os.path.exists(PROFILE_ACTIVITY):
         print("[peek_online] ProfileActivity.java not found")
