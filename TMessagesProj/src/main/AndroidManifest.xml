@@ -112,10 +112,8 @@
 
     <application
         android:name="org.telegram.messenger.ApplicationLoader"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:appCategory="social"
-        android:restoreAnyVersion="true"
-        android:backupAgent=".BackupAgent"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher_exteraless"
         android:label="@string/NagramX"
