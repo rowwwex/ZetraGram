@@ -130,7 +130,8 @@ def apply():
         return bold ? customBold : customReg;
     }
 '''
-        s = s.replace("public static Typeface getTypeface(String assetPath) {", helper_code + "\n    public static Typeface getTypeface(String assetPath) {")
+        if "private static int cachedFontMode" not in s:
+            s = s.replace("public static Typeface getTypeface(String assetPath) {", helper_code + "\n    public static Typeface getTypeface(String assetPath) {")
         inject = '''
         int sgMode = ApplicationLoader.applicationContext != null
             ? ApplicationLoader.applicationContext.getSharedPreferences("spacegram_prefs", 0).getInt("font_style", 0) : 0;
@@ -140,7 +141,9 @@ def apply():
             if (tf != null) return tf;
         }
 '''
-        return s.replace("public static Typeface getTypeface(String assetPath) {", "public static Typeface getTypeface(String assetPath) {\n" + inject, 1)
+        if "int sgMode = ApplicationLoader.applicationContext" not in s:
+            s = s.replace("public static Typeface getTypeface(String assetPath) {", "public static Typeface getTypeface(String assetPath) {\n" + inject, 1)
+        return s
 
     patch_file("TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java", patch_typeface)
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleTextView.java",
