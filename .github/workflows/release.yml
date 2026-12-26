@@ -10,7 +10,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -38,14 +38,6 @@ jobs:
           PYTHON_PATH=$(which python3)
           echo "chaquopy.python=$PYTHON_PATH" >> gradle.properties
 
-      - name: Cache Permanent APK Signing Key
-        uses: actions/cache@v5
-        with:
-          path: |
-            TMessagesProj/release.keystore
-            ~/.android/debug.keystore
-          key: zetragram-signing-key-v1
-
       - name: Set up Ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -69,8 +61,6 @@ jobs:
         env:
           SECRET_APP_ID: ${{ secrets.APP_ID }}
           SECRET_APP_HASH: ${{ secrets.APP_HASH }}
-          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
-          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           COMMIT_ID: ${{ github.sha }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
@@ -129,12 +119,24 @@ jobs:
           path: TMessagesProj/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: ${{ github.event.inputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download arm64-v8a Artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: ZetraGram-arm64-v8a
+          path: release-artifacts
       - name: Publish GitHub Release
-        if: ${{ github.event.inputs.publish == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v13.3.1-${{ github.sha }}
-          # Кавычки обязательны: в YAML символ # начинает комментарий и обрезал название
           name: "ZetraGram 13.3.1 (Build ${{ github.run_number }})"
-          files: TMessagesProj/build/outputs/apk/release/*.apk
+          files: release-artifacts/*.apk
           generate_release_notes: true
