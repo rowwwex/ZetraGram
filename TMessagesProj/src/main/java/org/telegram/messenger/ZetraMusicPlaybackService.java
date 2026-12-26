@@ -460,8 +460,8 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
                 .setOngoing(playing)
                 .setShowWhen(false)
                 .setStyle(Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && mediaSession != null
-                        ? new Notification.MediaStyle()
-                                .setMediaSession((android.media.session.MediaSession.Token) mediaSession.getSessionToken().getToken())
+                        ? new androidx.media.app.NotificationCompat.MediaStyle()
+                                .setMediaSession(mediaSession.getSessionToken())
                                 .setShowActionsInCompactView(0, 1, 2)
                         : null)
                 .addAction(android.R.drawable.ic_media_previous, "Предыдущий", actionIntent(ACTION_PREVIOUS, 2))
@@ -480,7 +480,7 @@ public class ZetraMusicPlaybackService extends Service implements AudioManager.O
                     .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artistAt(index))
                     .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, getDuration())
                     .build());
-            long state = playing ? PlaybackStateCompat.STATE_PLAYING : (player == null ? PlaybackStateCompat.STATE_STOPPED : PlaybackStateCompat.STATE_PAUSED);
+            int state = playing ? PlaybackStateCompat.STATE_PLAYING : (player == null ? PlaybackStateCompat.STATE_STOPPED : PlaybackStateCompat.STATE_PAUSED);
             PlaybackStateCompat.Builder stateBuilder = new PlaybackStateCompat.Builder()
                     .setActions(PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE
                             | PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_NEXT

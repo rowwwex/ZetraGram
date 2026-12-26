@@ -32,7 +32,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int clientHeaderRow, forkInfoRow;
     private int updateHeaderRow, changelogRow;
     private int categoriesHeaderRow;
-    private int generalRow, appearRow, profileCustRow, zgAccountRow, glassRow, fontsRow, adminRow;
+    private int generalRow, appearRow, glassRow, fontsRow;
     private int chatsRow, pluginsRow, otherRow;
     private int ringRow, musicRow;
     private int bottomShadowRow;
@@ -48,11 +48,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         categoriesHeaderRow = addRow("zgCategories");
         generalRow = addRow("zgGeneral");
         appearRow = addRow("zgAppearance");
-        profileCustRow = addRow("zgProfileCust");
-        zgAccountRow = addRow("zgAccount");
         glassRow = -1; // liquid glass removed
         fontsRow = addRow("zgFonts");
-        adminRow = ForkInfoActivity.isOwnerAccount() ? addRow("zgAdmin") : -1;
         chatsRow = addRow("zgChats");
         pluginsRow = addRow("zgPlugins");
         otherRow = addRow("zgOther");
@@ -81,7 +78,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             app.exteraless.updater.GitHubUpdater.check(true);
         } catch (Throwable t) {
             try {
-                ZgBadgeStore.showWhatsNewDialog(getParentActivity());
+                org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/rowwwex/ZetraGram/releases");
             } catch (Throwable ignored) {
             }
         }
@@ -94,19 +91,13 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         } else if (position == forkInfoRow) {
             presentFragment(new ZgArchInfoActivity());
         } else if (position == changelogRow) {
-            ZgBadgeStore.showWhatsNewDialog(getParentActivity());
+            org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/rowwwex/ZetraGram/releases");
         } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearRow) {
             presentFragment(new OpenExteraAppearanceActivity());
-        } else if (position == profileCustRow) {
-            presentFragment(new ZgProfileCustomizeActivity());
-        } else if (position == zgAccountRow) {
-            presentFragment(new ZgAccountActivity());
         } else if (position == fontsRow) {
             presentFragment(new org.telegram.ui.Components.exteraless.SpaceGramThemesActivity());
-        } else if (adminRow >= 0 && position == adminRow) {
-            presentFragment(new ZgControlActivity());
         } else if (position == chatsRow) {
             presentFragment(new OpenExteraChatsActivity());
         } else if (position == pluginsRow) {
@@ -236,14 +227,8 @@ ver.setText(v);
                         cell.setTextAndIcon("Основные", R.drawable.msg_media, true);
                     } else if (position == appearRow) {
                         cell.setTextAndIcon("Внешний вид", R.drawable.msg_theme, true);
-                    } else if (position == profileCustRow) {
-                        cell.setTextAndIcon("Кастомизация профиля", R.drawable.msg_gallery, true);
-                    } else if (position == zgAccountRow) {
-                        cell.setTextAndIcon("Аккаунт ZetraGram", R.drawable.msg_bot, true);
                     } else if (position == fontsRow) {
                         cell.setTextAndIcon("Шрифты", R.drawable.msg_media, true);
-                    } else if (adminRow >= 0 && position == adminRow) {
-                        cell.setTextAndIcon("Админ-панель", R.drawable.msg_secret, true);
                     } else if (position == chatsRow) {
                         cell.setTextAndIcon("Чаты", R.drawable.msg_discussion, true);
                     } else if (position == pluginsRow) {
