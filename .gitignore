@@ -23,8 +23,13 @@ __pycache__/
 hs_err_pid*.log
 replay_pid*.log
 
-# Ключ подписи
-TMessagesProj/release.keystore
+# Локальные секреты и ключи подписи — никогда не коммитить
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
 TMessagesProj/release/
 tests/local/
-
