@@ -27,52 +27,67 @@ jobs:
         with:
           fetch-depth: 1
           submodules: recursive
+
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
+
       - name: Set up Python for Chaquopy
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Point Chaquopy at that Python
         run: echo "CHAQUOPY_BUILD_PYTHON=$(which python3.11 || which python)" >> $GITHUB_ENV
+
       - name: Set up Ccache
         uses: hendrikmuhs/ccache-action@v1.2.23
         with:
           key: android-ndk
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
       - name: Set up Android SDK Tools
         uses: android-actions/setup-android@v4
         with:
           packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-37.0"
+
       - name: Configure Android SDK Path
+        run: echo "sdk.dir=${ANDROID_HOME}" >> local.properties
+
+      - name: Apply ZetraGram package and branding
+        env:
+          GITHUB_SHA: ${{ github.sha }}
         run: |
-          echo "sdk.dir=${ANDROID_HOME}" >> local.properties
-      - name: Modify Gradle JVM Args
-        run: |
-          MEMORY_KB=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
-          MEMORY_GB=$((MEMORY_KB / 1024 / 1024))
-          echo "Detected memory size: ${MEMORY_GB}GB"
-          if [ $MEMORY_GB -ge 12 ]; then
-            sed -i '/^org\.gradle\.jvmargs=/d' gradle.properties
-            echo "org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=2G -XX:+UseParallelGC -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8" >> gradle.properties
-          fi
-          cat gradle.properties
+          set -euo pipefail
+          find . -maxdepth 4 \( -name "build.gradle*" -o -name "*.kt" -o -name "*.properties" -o -name "google-services.json" \) -exec sed -i 's|com\.exteraless\.app|com.zetragram.messenger|g' {} +
+          find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@exteraless|@ZetraGram|g' {} +
+          sed -i -E "s|(GIT_HASH\\s*=\\s*\")[^\"]*(\")|\1${GITHUB_SHA:0:7}\2|g" TMessagesProj/build.gradle build.gradle || true
+          sed -i "s|def commitId = System.getenv('COMMIT_ID')|def commitId = System.getenv('COMMIT_ID') ?: System.getenv('GITHUB_SHA')|" TMessagesProj/build.gradle || true
+          sed -i "s|String gramName = 'exteraless'|String gramName = 'ZetraGram'|" TMessagesProj/build.gradle
+          pip install -q Pillow
+          python3 zg_patch/apply.py
+
       - name: Debug Build
         run: |
-          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
-          export DEBUG_BUILD=true
-          sed -i 's/signingConfig = signingConfigs.release//g' TMessagesProj/build.gradle
+          set -euo pipefail
           ./gradlew TMessagesProj:assembleDebug
+          APK_DIR=$(dirname "$(find TMessagesProj/build/outputs/apk -name '*.apk' -print -quit)")
+          echo "APK_DIR=$APK_DIR" >> $GITHUB_ENV
 
-          APK=$(find TMessagesProj/build/outputs/apk -name '*.apk' | head -1)
-          APK=$(dirname $APK)
-          echo "APK=$APK" >> $GITHUB_ENV
+      - name: Verify APK package
+        run: |
+          set -euo pipefail
+          APK=$(find TMessagesProj/build/outputs/apk -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.zetragram.messenger'"
+          echo "Verified package: com.zetragram.messenger"
+
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Debug
-          path: ${{ env.APK }}
+          name: ZetraGram-Debug
+          path: ${{ env.APK_DIR }}
