@@ -297,7 +297,7 @@ public class OpenExteraAppNavigationActivity extends BaseFragment {
             return false;
         }
         SettingsRowMenu.show(this, view, String.format(Locale.US, "https://%s/%s?r=%s",
-                getMessagesController().linkPrefix, SettingsHelper.linkPathFor("exteraless_navigation"), key));
+                getMessagesController().linkPrefix, SettingsHelper.linkPathFor("ZetraGram_navigation"), key));
         return true;
     }
 

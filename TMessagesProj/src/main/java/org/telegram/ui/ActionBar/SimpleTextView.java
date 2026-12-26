@@ -305,7 +305,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
     }
 
     public void setTypeface(Typeface typeface) {
-        textPaint.setTypeface(typeface);
+        Typeface sgTf = AndroidUtilities.getTypeface(typeface != null && typeface.isBold() ? "fonts/rmedium.ttf" : ""); textPaint.setTypeface(sgTf != null ? sgTf : typeface);
     }
 
     public int getSideDrawablesSize() {

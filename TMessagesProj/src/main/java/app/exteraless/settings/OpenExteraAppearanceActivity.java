@@ -283,7 +283,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected String getKey() {
-        return "exteraless_appearance";
+        return "ZetraGram_appearance";
     }
 
     @Override

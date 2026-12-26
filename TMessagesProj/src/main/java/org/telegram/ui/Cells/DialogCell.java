@@ -3111,6 +3111,21 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
         }
         updateThumbsPosition();
+        updateZgOwedReplyState();
+    }
+
+
+    private void updateZgOwedReplyState() {
+        try {
+            if (customDialog == null && isDialogCell && !isDialogFolder() && !isTopic && !isShareToStoryCell) {
+                zgOwedReplyState = org.telegram.zg.ZgOwedReplyTracker.evaluate(currentAccount, currentDialogId, message);
+                zgOwedReplyBgColor = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+            } else {
+                zgOwedReplyState = null;
+            }
+        } catch (Throwable ignored) {
+            zgOwedReplyState = null;
+        }
     }
 
     public void setTitleOverride(String s) {
@@ -3360,6 +3375,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     public boolean isFolderCell() {
         return currentDialogFolderId != 0;
     }
+
+    private org.telegram.zg.ZgOwedReplyTracker.State zgOwedReplyState;
+    private int zgOwedReplyBgColor;
 
     public boolean update(int mask) {
         return update(mask, true);
@@ -4994,6 +5012,27 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     checkTtl();
                 }
                 storyParams.forceState = s;
+                if (zgOwedReplyState != null && isDialogCell && !isDialogFolder() && !isTopic && !isShareToStoryCell) {
+                    try {
+                        android.graphics.RectF ringBounds = storyParams != null ? storyParams.originalAvatarRect : null;
+                        if (ringBounds == null || ringBounds.isEmpty()) {
+                            if (avatarImage.getImageWidth() > 0 && avatarImage.getImageHeight() > 0) {
+                                AndroidUtilities.rectTmp.set(avatarImage.getImageX(), avatarImage.getImageY(), avatarImage.getImageX2(), avatarImage.getImageY2());
+                                ringBounds = AndroidUtilities.rectTmp;
+                            }
+                        }
+                        if (ringBounds != null && !ringBounds.isEmpty()) {
+                            org.telegram.zg.ZgOwedReplyTracker.drawOnAvatar(
+                                    canvas,
+                                    ringBounds,
+                                    zgOwedReplyState,
+                                    zgOwedReplyBgColor != 0 ? zgOwedReplyBgColor : Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)
+                            );
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+
             }
 
             if (!insideCommunityList && (chat != null && chat.linked_community_id != 0 || user != null && user.linked_community_id != 0) && !drawCommunityAvatar && isDialogCell && !isDialogFolder()) {

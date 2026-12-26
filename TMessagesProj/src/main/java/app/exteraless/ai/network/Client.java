@@ -350,8 +350,8 @@ public class Client {
                 .url(url)
                 .addHeader("Content-Type", "application/json")
                 .addHeader("Authorization", "Bearer " + service.getKey())
-                .addHeader("HTTP-Referer", "https://github.com/exteraless/exteraless")
-                .addHeader("X-Title", "exteraless")
+                .addHeader("HTTP-Referer", "https://github.com/rowwwex/ZetraGram")
+                .addHeader("X-Title", "ZetraGram")
                 .post(RequestBody.create(body.toString(), JSON))
                 .build();
     }

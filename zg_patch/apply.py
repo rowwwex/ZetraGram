@@ -1,3 +1,4 @@
+import shutil
 import os
 import sys
 
@@ -36,6 +37,14 @@ def cleanup_removed_features():
             if os.path.isfile(path):
                 os.remove(path)
         os.rmdir(badge_assets)
+    # Remove unused ExteraGram badge system.
+    badge_sources = "TMessagesProj/src/main/java/com/exteragram/messenger/badges"
+    if os.path.isdir(badge_sources):
+        shutil.rmtree(badge_sources)
+    badge_dto = "TMessagesProj/src/main/java/com/exteragram/messenger/api/dto/BadgeDTO.java"
+    if os.path.exists(badge_dto):
+        os.remove(badge_dto)
+
     announcements = "announcements.json"
     if os.path.exists(announcements):
         os.remove(announcements)

@@ -567,14 +567,14 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
         }
 
         public LinksTextView(Context context, Theme.ResourcesProvider resourcesProvider) {
-            super(context);
+            super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);
             this.isCustomLinkCollector = false;
             this.links = new LinkCollector(this);
             this.resourcesProvider = resourcesProvider;
         }
 
         public LinksTextView(Context context, LinkCollector customLinkCollector, Theme.ResourcesProvider resourcesProvider) {
-            super(context);
+            super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);
             this.isCustomLinkCollector = true;
             this.links = customLinkCollector;
             this.resourcesProvider = resourcesProvider;
@@ -829,7 +829,7 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
         }
 
         public LinksSimpleTextView(Context context, Theme.ResourcesProvider resourcesProvider) {
-            super(context);
+            super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);
             this.resourcesProvider = resourcesProvider;
         }
 
@@ -914,7 +914,7 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
         }
 
         public ClickableSmallTextView(Context context, Theme.ResourcesProvider resourcesProvider) {
-            super(context);
+            super(context); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf); android.graphics.Typeface sgTf = org.telegram.messenger.AndroidUtilities.getTypeface(""); if (sgTf != null) setTypeface(sgTf);
             this.resourcesProvider = resourcesProvider;
         }
 

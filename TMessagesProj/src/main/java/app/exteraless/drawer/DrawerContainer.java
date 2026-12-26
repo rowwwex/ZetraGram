@@ -71,7 +71,6 @@ import xyz.nextalone.nagram.NaConfig;
  * и {@link #openDrawer} выходят сразу — поведение остаётся стоковым.
  *
  * Что не перенесено (и почему):
- * — «бейдж exteraGram» ({@code showBadgeSelect}, {@code BadgesController}) — сервер exteraGram;
  * — превью аккаунта по долгому нажатию ({@code showAccountPreview}): у нашего
  *   {@code MainTabsActivity} нет конструктора с {@code Bundle} и режима {@code drawer_account_preview},
  *   а {@code DrawerLayoutContainer} не рисует превью поверх шторки. Долгое нажатие на чужой

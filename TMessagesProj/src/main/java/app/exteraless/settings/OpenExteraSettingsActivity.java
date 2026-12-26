@@ -291,7 +291,7 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == baseRow) open("https://github.com/exteraless/exteraless");
+        if (position == baseRow) open("https://github.com/rowwwex/ZetraGram");
         else if (position == chanRow) open("https://t.me/exteraless");
         else if (position == authorRow) open("https://t.me/ZetraGram");
         else if (position == srcRow) open("https://github.com/rowwwex/ZetraGram");
@@ -313,8 +313,8 @@ class ZgArchInfoActivity extends BaseNekoSettingsActivity {
                 else if (position == h4) cell.setText("Исходный код");
             } else if (vt == TYPE_TEXT) {
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == baseRow) cell.setTextAndValue("exteraless", "Перейти на GitHub", true);
-                else if (position == chanRow) cell.setTextAndValue("Перейти", "@exteraless", true);
+                if (position == baseRow) cell.setTextAndValue("ZetraGram", "Перейти на GitHub", true);
+                else if (position == chanRow) cell.setTextAndValue("Перейти", "@ZetraGram", true);
                 else if (position == authorRow) cell.setTextAndValue("Перейти", "@ZetraGram", true);
                 else if (position == srcRow) cell.setText("Перейти на GitHub", true);
             }
