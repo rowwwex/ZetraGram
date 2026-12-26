@@ -9,7 +9,6 @@ import fonts
 import branding
 import chats
 import themes
-import network_music
 import peek_online
 
 
@@ -69,10 +68,7 @@ def main():
     print("[5/7] themes...")
     themes.apply()
 
-    print("[6/7] network_music...")
-    network_music.apply()
-
-    print("[7/7] peek_online...")
+    print("[6/6] peek_online...")
     peek_online.apply()
 
     print("=== ZetraGram Patch Done ===")
