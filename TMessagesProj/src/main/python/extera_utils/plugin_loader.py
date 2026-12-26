@@ -1374,10 +1374,10 @@ def _sandboxed_open(file, mode="r", *args, **kwargs):
     только прямой вызов из кода плагина: у SDK своя проверка в file_utils.
     """
     checked = None
-    try:
-        pid = _direct_plugin_caller()
-        target = file if isinstance(file, (str, bytes, os.PathLike)) else None
-        if pid is not None and target is not None:
+    pid = _direct_plugin_caller()
+    target = file if isinstance(file, (str, bytes, os.PathLike)) else None
+    if pid is not None and target is not None:
+        try:
             from file_utils import _is_own_path
             decoded = os.fsdecode(target)
             if has_permission(PERM_FILES, pid) or not _is_own_path(pid, decoded):
@@ -1385,10 +1385,12 @@ def _sandboxed_open(file, mode="r", *args, **kwargs):
                                    detail=f"{decoded} ({mode})",
                                    plugin_id=pid)
             checked = decoded
-    except PermissionError:
-        raise
-    except Exception:
-        pass  # сломанная проверка не должна ломать открытие файлов
+        except PermissionError:
+            raise
+        except Exception as exc:
+            raise PermissionError(
+                f"plugin {pid!r} cannot open this file: permission check failed"
+            ) from exc
     if checked is None:
         return _original_open(file, mode, *args, **kwargs)
     previous = getattr(_context_state, "open_checked", None)
@@ -1424,15 +1426,10 @@ def _install_fd_guards() -> None:
 
             def make(func_name, func):
                 def guarded(*args, **kwargs):
-                    try:
-                        pid = _direct_plugin_caller()
-                        if pid is not None:
-                            require_permission(PERM_FILES, f"call os.{func_name}",
-                                               detail=None, plugin_id=pid)
-                    except PermissionError:
-                        raise
-                    except Exception:
-                        pass
+                    pid = _direct_plugin_caller()
+                    if pid is not None:
+                        require_permission(PERM_FILES, f"call os.{func_name}",
+                                           detail=None, plugin_id=pid)
                     return func(*args, **kwargs)
 
                 guarded._exteraless_sandbox = True
