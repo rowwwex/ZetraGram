@@ -66,9 +66,6 @@
   * Telegram: [@th3nek1t_projects](https://t.me/th3nek1t_projects)
   * GitHub: [Th3Nekit/Finegram](https://github.com/Th3Nekit/Finegram)
 
-* [Telegram for Android](https://github.com/DrKLO/Telegram)
-* Сообщество кастомных клиентов Telegram
-
 
 ---
 
