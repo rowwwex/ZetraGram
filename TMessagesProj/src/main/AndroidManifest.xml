@@ -131,10 +131,9 @@
         android:allowAudioPlaybackCapture="true"
         android:zygotePreloadName="org.telegram.utils.twidget.WidgetEnginePreload"
         tools:replace="android:supportsRtl"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
     >
-        <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
         <!-- Единственный включённый alias: именно он даёт запись в лаунчере.
              У NagramX эту роль играл BlueIcon, из-за чего на свежей установке
