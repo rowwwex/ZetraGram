@@ -1,3 +1,4 @@
+// CI-only trigger: verify ZetraGram applicationId and branding in the PR APK.
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
