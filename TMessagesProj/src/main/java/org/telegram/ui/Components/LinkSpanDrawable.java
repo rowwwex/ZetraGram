@@ -1,3 +1,4 @@
+// CI trigger for idempotent font patch verification.
 // CI-only trigger: verify ZetraGram applicationId and branding in the PR APK.
 package org.telegram.ui.Components;
 
