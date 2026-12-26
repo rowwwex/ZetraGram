@@ -30,17 +30,16 @@
 
 * **Продвинутый движок шрифтов:** 7 тщательно подобранных встроенных шрифтов (Euclid Circular, Geoform Heavy, Inter, тонкий, с засечками, моноширинный и рукописный) с мгновенным живым предпросмотром каждой карточки, а также возможность импортировать любой собственный шрифт формата `.ttf`, `.otf` или `.zip` из памяти телефона.
 * **Коллекция эксклюзивных иконок:** 11 адаптивных иконок лаунчера в стиле Material You (ZetraGram, Neon Rose, Nothing, Deep Cobalt, Cyber Violet, Sunset, Plasma, Emerald, Azure, Mint Pulse, Light) с переключением в один тап.
-* **Кастомизация профиля:** отдельный экран настройки профиля с живым превью шапки, загрузкой собственного баннера из галереи и гибкими переключателями видимости значков.
-* **Система бейджей и значков:** фирменный опознавательный знак пользователей ZetraGram рядом с именем, эксклюзивные значки от разработчика и отображение значков сторонних форков (AyuGram, exteraGram, Margy Gram).
-* **Центр уведомлений:** встроенная лента важных объявлений и новостей от разработчика прямо в главном выпадающем меню списка чатов.
-* **Автообновление с историей изменений:** встроенная проверка новых сборок с автоматической загрузкой списка нововведений и фиксов для каждого релиза.
+* **«Ждут ответа» (OwedReply):** цветовой индикатор диалогов, где ожидается ответ; функцию можно отключить внизу настроек.
+* **Архитектура и сведения:** ссылки на исходный код ZetraGram, базовую платформу exteraless и благодарности авторам использованных решений.
+* **Обновления:** каналы релизов и бета-версий с отдельным экраном истории изменений.
 
 ### Возможности плагинов и приватности
 
 * **Система плагинов exteraGram:** поддержка одиночных файлов `.plugin`, архивов `.elyx` / `.eaf`, DEX-плагинов и Java-хуков (Xposed API), а также встроенный рантайм **Python 3.11 (Chaquopy)**.
 * **Модель разрешений и защита от сбоев:** прозрачный контроль доступа плагинов к сети, файлам и сообщениям, журнал активности и автоматическое отключение сбойных плагинов при вылетах.
 * **Расширенная приватность:** режим призрака (скрытие статуса онлайн, чтения сообщений и набора текста), локальное сохранение удалённых сообщений и полная история редактирования.
-* **Гибкий интерфейс:** настройка нижней панели вкладок и бокового меню, динамические темы Monet (включая стиль Inugram), музыкальный плеер Material 3 с синхронизированными текстами песен и быстрый вход на другие устройства по QR-коду.
+* **Гибкий интерфейс:** настройка нижней панели вкладок и бокового меню, динамические темы Monet (включая стиль Inugram) и быстрый вход на другие устройства по QR-коду. Штатное воспроизведение Telegram сохранено.
 
 ---
 
@@ -88,17 +87,16 @@
 
 * **Custom Font Engine:** 7 built-in presets (Euclid Circular, Geoform Heavy, Inter, Thin, Serif, Monospace, and Script) with instant live card previews, plus full support for importing custom `.ttf`, `.otf`, or `.zip` font files from device storage.
 * **Exclusive Launcher Icons:** 11 adaptive Material You app icons (ZetraGram, Neon Rose, Nothing, Deep Cobalt, Cyber Violet, Sunset, Plasma, Emerald, Azure, Mint Pulse, Light) switchable in one tap.
-* **Profile Customization:** dedicated profile appearance screen with a live header preview, custom profile banner upload from gallery, and granular badge visibility toggles.
-* **Badge System:** ZetraGram user badges next to profile names, custom developer-awarded badges, and support for third-party fork badges (AyuGram, exteraGram, Margy Gram).
-* **Developer Announcements:** built-in notification feed accessible right from the main chat list menu.
-* **In-App Updater with Changelog:** built-in release checker that automatically fetches structured release notes and fixes for every update.
+* **OwedReply:** a colored indicator for personal chats where a reply is expected; it can be disabled at the bottom of settings.
+* **Architecture & Info:** links to ZetraGram source, the exteraless base platform, and credits for upstream contributors.
+* **Updates:** release and beta update channels with a dedicated changelog screen.
 
 ### Plugins & Privacy
 
 * **exteraGram Plugin Ecosystem:** supports standalone `.plugin` files, `.elyx` / `.eaf` archives, DEX plugins, Java method hooks (Xposed API), and an embedded **Python 3.11 (Chaquopy)** runtime.
 * **Permission Model & Crash Protection:** fine-grained plugin permissions for network, files, and messages, full activity logging, and automatic safe-mode isolation for unstable plugins.
 * **Enhanced Privacy:** ghost mode (hide online status, read receipts, and typing indicators), local preservation of deleted messages, and complete edit history.
-* **Flexible UI:** customizable bottom navigation tabs and side drawer, Monet dynamic theming (including Inugram style), Material 3 music player with synced lyrics, and QR login.
+* **Flexible UI:** customizable bottom navigation tabs and side drawer, Monet dynamic theming (including Inugram style), and QR login. Standard Telegram media playback is preserved.
 
 ## Building via GitHub Actions
 
