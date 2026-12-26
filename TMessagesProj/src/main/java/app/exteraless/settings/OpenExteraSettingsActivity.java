@@ -27,6 +27,8 @@ import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private static final int TYPE_BRAND = 100;
+    private static final int TYPE_OWED_REPLY = 101;
+    private static final int TYPE_CREDIT = 102;
 
     private int brandRow;
     private int clientHeaderRow, forkInfoRow;
@@ -34,7 +36,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int categoriesHeaderRow;
     private int generalRow, appearRow, glassRow, fontsRow;
     private int chatsRow, pluginsRow, otherRow;
-    private int ringRow, musicRow;
+    private int ringRow, ringCreditRow;
     private int bottomShadowRow;
 
     @Override
@@ -54,7 +56,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         pluginsRow = addRow("zgPlugins");
         otherRow = addRow("zgOther");
         ringRow = addRow("zgRing");
-        musicRow = addRow("zgMusic");
+        ringCreditRow = addRow("zgRingCredit");
         bottomShadowRow = addRow();
     }
 
@@ -109,8 +111,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                     try { listAdapter.notifyItemChanged(ringRow); } catch (Throwable ignored) {}
                 });
             }
-        } else if (position == musicRow) {
-            presentFragment(new org.telegram.ui.MusicActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         }
@@ -125,6 +125,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public int getItemViewType(int position) {
             if (position == brandRow) return TYPE_BRAND;
+            if (position == ringRow) return TYPE_OWED_REPLY;
+            if (position == ringCreditRow) return TYPE_CREDIT;
             if (position == clientHeaderRow || position == updateHeaderRow || position == categoriesHeaderRow) {
                 return TYPE_HEADER;
             }
@@ -135,11 +137,26 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int t = holder.getItemViewType();
-            return t == TYPE_TEXT || t == TYPE_BRAND;
+            return t == TYPE_TEXT || t == TYPE_BRAND || t == TYPE_OWED_REPLY;
         }
 
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            if (viewType == TYPE_OWED_REPLY) {
+                return new RecyclerListView.Holder(new org.telegram.ui.Cells.TextCheckCell(mContext));
+            }
+            if (viewType == TYPE_CREDIT) {
+                TextView credit = new TextView(mContext);
+                credit.setText("Благодарность Th3Nekit за функцию «Ждут ответа» · @th3nek1t_projects");
+                credit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                credit.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText2));
+                credit.setGravity(Gravity.CENTER_VERTICAL);
+                credit.setPadding(AndroidUtilities.dp(21), AndroidUtilities.dp(3),
+                        AndroidUtilities.dp(21), AndroidUtilities.dp(12));
+                credit.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(credit);
+            }
             if (viewType == TYPE_BRAND) {
                 Context ctx = mContext;
                 LinearLayout box = new LinearLayout(ctx);
@@ -208,8 +225,15 @@ ver.setText(v);
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
             try {
                 int vt = holder.getItemViewType();
-                if (vt == TYPE_BRAND) {
+                if (vt == TYPE_BRAND || vt == TYPE_CREDIT) {
                     // static content created in onCreateViewHolder
+                    return;
+                }
+                if (vt == TYPE_OWED_REPLY) {
+                    org.telegram.ui.Cells.TextCheckCell cell =
+                            (org.telegram.ui.Cells.TextCheckCell) holder.itemView;
+                    cell.setTextAndCheck("Ждут ответа",
+                            org.telegram.zg.ZgOwedReplyTracker.isEnabled(), true);
                     return;
                 }
                 if (vt == TYPE_HEADER) {
@@ -233,13 +257,6 @@ ver.setText(v);
                         cell.setTextAndIcon("Чаты", R.drawable.msg_discussion, true);
                     } else if (position == pluginsRow) {
                         cell.setTextAndIcon("Плагины", R.drawable.msg_plugins, true);
-                    } else if (position == ringRow) {
-                        cell.setTextAndValue(
-                                "Ждут ответа",
-                                org.telegram.zg.ZgOwedReplyTracker.isEnabled() ? "Вкл · Th3Nekit" : "Выкл · Th3Nekit",
-                                true);
-                    } else if (position == musicRow) {
-                        cell.setTextAndIcon("Музыка", R.drawable.msg_media, true);
                     } else if (position == otherRow) {
                         cell.setTextAndIcon("Ещё", R.drawable.msg_fave, false);
                     }
