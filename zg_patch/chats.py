@@ -1,243 +1,62 @@
-# zg_patch/chats.py
-# Патч DialogCell.java и SharedConfig.java для индикации непрочитанных чатов ZetraGram
-
 import os
 import re
-
-PATCH_DIR = os.path.dirname(os.path.abspath(__file__))
-SRC_ROOT = os.path.abspath(os.path.join(PATCH_DIR, "..", "TMessagesProj", "src", "main", "java"))
-
-DIALOG_CELL_PATH = os.path.join(SRC_ROOT, "org", "telegram", "ui", "Cells", "DialogCell.java")
-SHARED_CONFIG_PATH = os.path.join(SRC_ROOT, "org", "telegram", "messenger", "SharedConfig.java")
-
-
-def _read(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
-
-
-def _write(path, content):
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
-
-
-# ---------------------------------------------------------------------------
-# 1. Патч DialogCell.java
-# ---------------------------------------------------------------------------
-
-FIELDS_BLOCK = """
-    // ---- ZetraGram v4: unread highlight / ring / timer ----
-    private boolean zetraUnread;
-    private long zetraUnreadSince;
-    private final android.graphics.Paint zetraTintPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.Paint zetraRingPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.Paint zetraTimerBgPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.Paint zetraTimerTextPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-    private final android.graphics.RectF zetraTintRect = new android.graphics.RectF();
-    private final android.graphics.RectF zetraTimerRect = new android.graphics.RectF();
-    private final android.graphics.Rect zetraTextBounds = new android.graphics.Rect();
-    private String zetraTimerLabel;
-    private static final float ZETRA_RING_STROKE_DP = 1.8f;
-    private static final float ZETRA_TINT_ALPHA_DEF = 0.10f;
-"""
-
-INIT_BLOCK = """
-        // ---- ZetraGram v4: init paints ----
-        zetraRingPaint.setStyle(android.graphics.Paint.Style.STROKE);
-        zetraRingPaint.setStrokeWidth(ZETRA_RING_STROKE_DP * org.telegram.messenger.AndroidUtilities.density);
-        zetraTimerTextPaint.setTextSize(10f * org.telegram.messenger.AndroidUtilities.density);
-        zetraTimerTextPaint.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
-        zetraTimerTextPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
-"""
-
-BIND_BLOCK = """
-        // ---- ZetraGram v4: unread state ----
-        final boolean zetraWasUnread = zetraUnread;
-        zetraUnread = unreadCount > 0;
-        if (zetraUnread) {
-            long ts = message != null && message.messageOwner != null ? message.messageOwner.date : 0;
-            if (ts > 0 && (zetraUnreadSince == 0 || ts < zetraUnreadSince)) {
-                zetraUnreadSince = ts;
-            }
-            if (zetraUnreadSince > 0) {
-                int diff = (int) ((System.currentTimeMillis() / 1000L) - zetraUnreadSince);
-                zetraTimerLabel = diff > 0 ? zetraFormatDuration(diff) : null;
-            } else {
-                zetraTimerLabel = null;
-            }
+ROOT = "TMessagesProj/src/main/java"
+DIALOG_CELL = os.path.join(ROOT, "org/telegram/ui/Cells/DialogCell.java")
+TRACKER_PATH = os.path.join(ROOT, "com/th3nekit/finegram/chats/FGOwedReplyTracker.java")
+TRACKER_SRC = "/* Modifications Copyright (C) 2026 Th3Nekit https://t.me/th3nek1t_projects */\n\npackage com.th3nekit.finegram.chats;\n\nimport static org.telegram.messenger.AndroidUtilities.dp;\n\nimport android.content.Context;\nimport android.content.SharedPreferences;\nimport android.graphics.Canvas;\nimport android.graphics.Color;\nimport android.graphics.Paint;\nimport android.graphics.RectF;\nimport android.text.TextPaint;\n\n\nimport org.telegram.messenger.AndroidUtilities;\nimport org.telegram.messenger.ApplicationLoader;\nimport org.telegram.messenger.DialogObject;\nimport org.telegram.messenger.MessageObject;\nimport org.telegram.messenger.MessagesController;\nimport org.telegram.messenger.R;\nimport org.telegram.messenger.UserObject;\nimport org.telegram.tgnet.ConnectionsManager;\nimport org.telegram.tgnet.TLRPC;\n\nimport java.util.HashSet;\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\n\npublic final class FGOwedReplyTracker {\n\n    private static final String PREFS_NAME = \"fg_owed_replies\";\n    private static final String KEY_IGNORED = \"ignored_dialogs\";\n    private static final String PREFIX_DISMISSED = \"dismissed_\";\n\n    private static final long MIN_WAIT_SECONDS = 0L;\n    private static final long TIER_AMBER_SECONDS = 2L * 3600L;\n    private static final long TIER_RED_SECONDS = 12L * 3600L;\n    private static final long TIER_CRIMSON_SECONDS = 48L * 3600L;\n\n    private static final int COLOR_GREEN = 0xFF38C172;\n    private static final int COLOR_AMBER = 0xFFF5A623;\n    private static final int COLOR_RED = 0xFFEF5350;\n    private static final int COLOR_CRIMSON = 0xFFB71C1C;\n\n    private static volatile SharedPreferences prefs;\n    private static volatile boolean loaded;\n    private static final Set<Long> ignoredDialogs = ConcurrentHashMap.newKeySet();\n    private static final ConcurrentHashMap<Long, Integer> dismissedMessages = new ConcurrentHashMap<>();\n\n    private static final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n    private static final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n    private static final Paint pillBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n    private static final TextPaint labelPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);\n    private static final RectF ringRect = new RectF();\n    private static final RectF pillRect = new RectF();\n\n    static {\n        ringPaint.setStyle(Paint.Style.STROKE);\n        ringPaint.setStrokeCap(Paint.Cap.ROUND);\n        pillPaint.setStyle(Paint.Style.FILL);\n        pillBorderPaint.setStyle(Paint.Style.STROKE);\n        labelPaint.setColor(Color.WHITE);\n        labelPaint.setTypeface(AndroidUtilities.bold());\n        labelPaint.setTextAlign(Paint.Align.CENTER);\n    }\n\n    public static final class State {\n        public final int color;\n        public final String label;\n        public final float sweepAngle;\n        public final int messageId;\n        float cachedPillW = -1f;\n\n        State(int color, String label, float sweepAngle, int messageId) {\n            this.color = color;\n            this.label = label;\n            this.sweepAngle = sweepAngle;\n            this.messageId = messageId;\n        }\n    }\n\n    private FGOwedReplyTracker() {\n    }\n\n    private static boolean containsQuestionMark(CharSequence text) {\n        if (text == null) {\n            return false;\n        }\n        if (text instanceof String) {\n            return ((String) text).indexOf('?') >= 0;\n        }\n        int len = text.length();\n        for (int i = 0; i < len; i++) {\n            if (text.charAt(i) == '?') {\n                return true;\n            }\n        }\n        return false;\n    }\n\n    private static final Paint.FontMetrics LABEL_FONT_METRICS = new Paint.FontMetrics();\n\n    private static void ensureLoaded() {\n        if (loaded) return;\n        synchronized (FGOwedReplyTracker.class) {\n            if (loaded) return;\n            Context ctx = ApplicationLoader.applicationContext;\n            if (ctx == null) return;\n            prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);\n            Set<String> rawIgnored = prefs.getStringSet(KEY_IGNORED, null);\n            if (rawIgnored != null) {\n                for (String s : rawIgnored) {\n                    try {\n                        ignoredDialogs.add(Long.parseLong(s));\n                    } catch (Throwable ignored) {\n                    }\n                }\n            }\n            for (java.util.Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {\n                String k = entry.getKey();\n                if (k != null && k.startsWith(PREFIX_DISMISSED) && entry.getValue() instanceof Integer) {\n                    try {\n                        long did = Long.parseLong(k.substring(PREFIX_DISMISSED.length()));\n                        dismissedMessages.put(did, (Integer) entry.getValue());\n                    } catch (Throwable ignored) {\n                    }\n                }\n            }\n            loaded = true;\n        }\n    }\n\n    public static boolean isEnabled() {\n        return ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getSharedPreferences(\"mainconfig\", Context.MODE_PRIVATE).getBoolean(\"FG_OwedReplyIndicator_v2\", true);\n    }\n\n    public static boolean isIgnored(long dialogId) {\n        ensureLoaded();\n        return ignoredDialogs.contains(dialogId);\n    }\n\n    public static void toggleIgnored(long dialogId) {\n        ensureLoaded();\n        if (ignoredDialogs.contains(dialogId)) {\n            ignoredDialogs.remove(dialogId);\n        } else {\n            ignoredDialogs.add(dialogId);\n        }\n        if (prefs != null) {\n            HashSet<String> out = new HashSet<>(ignoredDialogs.size());\n            for (Long id : ignoredDialogs) out.add(String.valueOf(id));\n            prefs.edit().putStringSet(KEY_IGNORED, out).apply();\n        }\n    }\n\n    public static void dismissCurrent(long dialogId, int topMessageId) {\n        if (dialogId <= 0 || topMessageId <= 0) return;\n        ensureLoaded();\n        dismissedMessages.put(dialogId, topMessageId);\n        if (prefs != null) {\n            prefs.edit().putInt(PREFIX_DISMISSED + dialogId, topMessageId).apply();\n        }\n    }\n\n    public static State evaluate(int account, long dialogId, MessageObject fallbackMessage) {\n        if (!isEnabled() || dialogId <= 0 || !DialogObject.isUserDialog(dialogId)) return null;\n        MessagesController mc = MessagesController.getInstance(account);\n        TLRPC.Dialog dialog = mc.dialogs_dict.get(dialogId);\n        TLRPC.User user = mc.getUser(dialogId);\n        if (dialog == null || user == null) return null;\n        MessageObject latest = fallbackMessage != null && fallbackMessage.messageOwner != null && fallbackMessage.messageOwner.action == null ? fallbackMessage : null;\n        java.util.ArrayList<MessageObject> recent = mc.dialogMessage != null ? mc.dialogMessage.get(dialogId) : null;\n        if (recent != null && !recent.isEmpty()) {\n            for (int i = 0; i < recent.size(); i++) {\n                MessageObject m = recent.get(i);\n                if (m == null || m.messageOwner == null || m.messageOwner.action != null) continue;\n                if (latest == null || isNewerMessage(m, latest)) {\n                    latest = m;\n                }\n            }\n        }\n        return evaluate(account, dialog, latest, user);\n    }\n\n    private static boolean isNewerMessage(MessageObject candidate, MessageObject current) {\n        if (candidate.messageOwner.date != current.messageOwner.date) {\n            return candidate.messageOwner.date > current.messageOwner.date;\n        }\n        int cid = candidate.getId();\n        int curId = current.getId();\n        if (cid < 0 && curId > 0) return true;\n        if (curId < 0 && cid > 0) return false;\n        return cid > curId;\n    }\n\n    public static State evaluate(int account, TLRPC.Dialog dialog, MessageObject topMessage, TLRPC.User user) {\n        if (!isEnabled() || dialog == null || topMessage == null || user == null) return null;\n        long dialogId = dialog.id;\n        if (dialogId <= 0 || !DialogObject.isUserDialog(dialogId)) return null;\n        if (user.bot || user.self || UserObject.isDeleted(user) || UserObject.isReplyUser(user) || UserObject.isUserSelf(user)) {\n            return null;\n        }\n        if (user.id == 777000L || user.id == 42777L) return null;\n        ensureLoaded();\n        if (ignoredDialogs.contains(dialogId)) return null;\n        if (dialog.unread_count <= 0 && !dialog.unread_mark) return null;\n        if (topMessage.isOutOwner() || topMessage.messageOwner == null || topMessage.messageOwner.action != null) {\n            return null;\n        }\n        MessagesController mc = MessagesController.getInstance(account);\n\n        MessageObject target = topMessage;\n        java.util.ArrayList<MessageObject> recent = mc.dialogMessage != null ? mc.dialogMessage.get(dialogId) : null;\n        if (recent != null && !recent.isEmpty()) {\n            for (int i = 0; i < recent.size(); i++) {\n                MessageObject m = recent.get(i);\n                if (m == null || m.messageOwner == null || m.messageOwner.action != null) continue;\n                if (!m.isOutOwner() && m.getId() > target.getId()) {\n                    target = m;\n                }\n            }\n        }\n\n        if (!dialog.unread_mark && dialog.read_inbox_max_id > 0 && target.getId() > 0 && target.getId() <= dialog.read_inbox_max_id) {\n            return null;\n        }\n        if (dialog.read_outbox_max_id > 0 && target.getId() > 0 && dialog.read_outbox_max_id > target.getId()) {\n            return null;\n        }\n        if (recent != null && !recent.isEmpty()) {\n            int targetId = target.getId();\n            int targetDate = target.messageOwner.date;\n            for (int i = 0; i < recent.size(); i++) {\n                MessageObject m = recent.get(i);\n                if (m == null || m.messageOwner == null || m.messageOwner.action != null) continue;\n                if (m.isOutOwner()) {\n                    if (m.getId() > targetId || (m.getId() < 0 && m.messageOwner.date >= targetDate) || m.messageOwner.date > targetDate) {\n                        return null;\n                    }\n                    if (m.messageOwner.reply_to != null && m.messageOwner.reply_to.reply_to_msg_id == targetId) {\n                        return null;\n                    }\n                }\n            }\n        }\n\n        Integer dismissed = dismissedMessages.get(dialogId);\n        if (dismissed != null && dismissed == target.getId()) return null;\n\n        long nowSec = ConnectionsManager.getInstance(account).getCurrentTime();\n        if (nowSec <= 0) nowSec = System.currentTimeMillis() / 1000L;\n        long waitSec = Math.max(0L, nowSec - target.messageOwner.date);\n        if (waitSec < MIN_WAIT_SECONDS) return null;\n\n        long weightedSec = waitSec;\n        CharSequence text = target.messageText;\n        if (containsQuestionMark(text)) {\n            weightedSec = (long) (waitSec * 1.5);\n        }\n\n        int color;\n        float progress;\n        if (weightedSec < TIER_AMBER_SECONDS) {\n            color = COLOR_GREEN;\n            progress = 0.25f + 0.25f * ((float) weightedSec / TIER_AMBER_SECONDS);\n        } else if (weightedSec < TIER_RED_SECONDS) {\n            color = COLOR_AMBER;\n            progress = 0.50f + 0.25f * ((float) (weightedSec - TIER_AMBER_SECONDS) / (TIER_RED_SECONDS - TIER_AMBER_SECONDS));\n        } else if (weightedSec < TIER_CRIMSON_SECONDS) {\n            color = COLOR_RED;\n            progress = 0.75f + 0.20f * ((float) (weightedSec - TIER_RED_SECONDS) / (TIER_CRIMSON_SECONDS - TIER_RED_SECONDS));\n        } else {\n            color = COLOR_CRIMSON;\n            progress = 1.0f;\n        }\n        return new State(color, formatWait(waitSec), 360f * Math.min(1f, progress), target.getId());\n    }\n\n    private static String formatWait(long seconds) {\n        long minutes = Math.max(1L, seconds / 60L);\n        if (minutes < 60L) {\n            return minutes + \"м\";\n        }\n        long hours = minutes / 60L;\n        if (hours < 24L) {\n            return hours + \"ч\";\n        }\n        long days = hours / 24L;\n        if (days < 7L) {\n            return days + \"д\";\n        }\n        if (days < 30L) {\n            return Math.max(1L, days / 7L) + \"н\";\n        }\n        return Math.max(1L, days / 30L) + \"мес\";\n    }\n\n    public static void drawOnAvatar(Canvas canvas, RectF avatarRect, State state, int bgColor) {\n        if (canvas == null || avatarRect == null || state == null) return;\n        float stroke = dp(2.3f);\n        ringPaint.setStrokeWidth(stroke);\n        ringPaint.setColor(state.color);\n        float pad = dp(2.2f);\n        ringRect.set(avatarRect.left - pad, avatarRect.top - pad, avatarRect.right + pad, avatarRect.bottom + pad);\n        canvas.drawArc(ringRect, -90f, state.sweepAngle, false, ringPaint);\n\n        labelPaint.setTextSize(dp(9.5f));\n        float pillW = state.cachedPillW;\n        if (pillW < 0f) {\n            float textW = labelPaint.measureText(state.label);\n            pillW = Math.max(dp(22f), textW + dp(8f));\n            state.cachedPillW = pillW;\n        }\n        float pillH = dp(14f);\n        float cx = avatarRect.centerX();\n        float cy = avatarRect.bottom + dp(0.5f);\n        pillRect.set(cx - pillW / 2f, cy - pillH / 2f, cx + pillW / 2f, cy + pillH / 2f);\n\n        pillPaint.setColor(state.color);\n        canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillPaint);\n        pillBorderPaint.setStrokeWidth(dp(1.4f));\n        pillBorderPaint.setColor(bgColor);\n        canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillBorderPaint);\n\n        labelPaint.getFontMetrics(LABEL_FONT_METRICS);\n        float baseline = pillRect.centerY() - (LABEL_FONT_METRICS.ascent + LABEL_FONT_METRICS.descent) / 2f;\n        canvas.drawText(state.label, cx, baseline, labelPaint);\n    }\n}\n"
+FIELDS = """
+    private com.th3nekit.finegram.chats.FGOwedReplyTracker.State owedReplyState;
+    private int owedReplyBgColor;
+    private void updateOwedReplyState() {
+        if (customDialog == null && isDialogCell && !isDialogFolder() && !isTopic && !isShareToStoryCell) {
+            owedReplyState = com.th3nekit.finegram.chats.FGOwedReplyTracker.evaluate(currentAccount, currentDialogId, message);
+            owedReplyBgColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite, resourcesProvider);
         } else {
-            zetraUnreadSince = 0;
-            zetraTimerLabel = null;
+            owedReplyState = null;
         }
-
-        int accent = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_chats_unreadCounter);
-        float alpha = org.telegram.messenger.SharedConfig.zetraUnreadTintAlpha > 0f
-                ? org.telegram.messenger.SharedConfig.zetraUnreadTintAlpha : ZETRA_TINT_ALPHA_DEF;
-        zetraTintPaint.setColor(accent);
-        zetraTintPaint.setAlpha((int) (255f * alpha));
-        zetraRingPaint.setColor(accent);
-        zetraTimerBgPaint.setColor(accent);
-        zetraTimerBgPaint.setAlpha(235);
-        zetraTimerTextPaint.setColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_chats_unreadCounterText));
-
-        if (zetraWasUnread != zetraUnread) {
-            invalidate();
-        }
-"""
-
-HELPER_BLOCK = """
-    // ---- ZetraGram v4: timer formatter ----
-    private static String zetraFormatDuration(int seconds) {
-        if (seconds < 60) return seconds + "с";
-        if (seconds < 3600) return (seconds / 60) + "м";
-        if (seconds < 86400) return (seconds / 3600) + "ч";
-        return (seconds / 86400) + "д";
     }
 """
-
-DRAW_BLOCK = """
-        // ---- ZetraGram v4: draw unread tint / ring / timer ----
-        if (zetraUnread) {
-            final boolean tintOn = org.telegram.messenger.SharedConfig.zetraUnreadHighlight;
-            final boolean ringOn = org.telegram.messenger.SharedConfig.zetraUnreadRing;
-            final boolean timerOn = org.telegram.messenger.SharedConfig.zetraUnreadTimer;
-
-            if (tintOn) {
-                zetraTintRect.set(0f, 0f, getMeasuredWidth(), getMeasuredHeight());
-                canvas.drawRoundRect(zetraTintRect,
-                        org.telegram.messenger.AndroidUtilities.dp(10),
-                        org.telegram.messenger.AndroidUtilities.dp(10),
-                        zetraTintPaint);
-            }
-
-            if ((ringOn || timerOn) && avatarImage != null) {
-                float ax = avatarImage.getCenterX();
-                float ay = avatarImage.getCenterY();
-                float r = avatarImage.getImageWidth() * 0.5f + org.telegram.messenger.AndroidUtilities.dp(1.5f);
-
-                if (ringOn) {
-                    canvas.drawCircle(ax, ay, r, zetraRingPaint);
+DRAW = """
+                if (owedReplyState != null && isDialogCell && !isDialogFolder() && !isTopic && !isShareToStoryCell) {
+                    android.graphics.RectF bounds = storyParams.originalAvatarRect;
+                    if (!bounds.isEmpty()) {
+                        com.th3nekit.finegram.chats.FGOwedReplyTracker.drawOnAvatar(canvas, bounds, owedReplyState,
+                                owedReplyBgColor != 0 ? owedReplyBgColor : org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite, resourcesProvider));
+                    }
                 }
-
-                if (timerOn && zetraTimerLabel != null) {
-                    zetraTimerTextPaint.getTextBounds(zetraTimerLabel, 0, zetraTimerLabel.length(), zetraTextBounds);
-                    float tw = zetraTextBounds.width() + org.telegram.messenger.AndroidUtilities.dp(9);
-                    float th = zetraTextBounds.height() + org.telegram.messenger.AndroidUtilities.dp(4);
-                    float cx = ax;
-                    float cy = ay + r - org.telegram.messenger.AndroidUtilities.dp(1);
-                    zetraTimerRect.set(cx - tw * 0.5f, cy - th * 0.5f, cx + tw * 0.5f, cy + th * 0.5f);
-                    canvas.drawRoundRect(zetraTimerRect,
-                            org.telegram.messenger.AndroidUtilities.dp(7),
-                            org.telegram.messenger.AndroidUtilities.dp(7),
-                            zetraTimerBgPaint);
-                    canvas.drawText(zetraTimerLabel, cx, cy + zetraTextBounds.height() * 0.35f, zetraTimerTextPaint);
-                }
-            }
-        }
 """
-
-
-def patch_dialog_cell():
-    if not os.path.exists(DIALOG_CELL_PATH):
-        print(f"[chats] DialogCell.java not found at {DIALOG_CELL_PATH}, skipping...")
-        return
-
-    src = _read(DIALOG_CELL_PATH)
-    if "zetraUnreadHighlight" in src:
-        print("[chats] DialogCell.java already patched")
-        return
-
-    class_header = re.search(r"public\s+class\s+DialogCell\b[^{]*\{", src)
-    if not class_header:
-        print("[chats] Cannot locate class DialogCell, skipping...")
-        return
-    src = src[:class_header.end()] + FIELDS_BLOCK + src[class_header.end():]
-
-    ctor_super = re.search(r"super\s*\(\s*context\s*\)\s*;", src)
-    if ctor_super:
-        src = src[:ctor_super.end()] + INIT_BLOCK + src[ctor_super.end():]
-
-    m = re.search(r"public\s+void\s+update\s*\(\s*int\s+\w+\s*\)", src)
-    if m:
-        start = m.start()
-        depth = 0
-        i = src.index("{", start)
-        opened = False
-        while i < len(src):
-            c = src[i]
-            if c == "{":
-                depth += 1
-                opened = True
-            elif c == "}":
-                depth -= 1
-                if opened and depth == 0:
-                    break
-            i += 1
-        src = src[:i] + BIND_BLOCK + src[i:]
-
-    m_draw = re.search(r"protected\s+void\s+onDraw\s*\(\s*(?:android\.graphics\.)?Canvas\s+\w+\s*\)", src)
-    if m_draw:
-        brace = src.index("{", m_draw.end())
-        depth = 0
-        opened = False
-        i = brace
-        while i < len(src):
-            c = src[i]
-            if c == "{":
-                depth += 1
-                opened = True
-            elif c == "}":
-                depth -= 1
-                if opened and depth == 0:
-                    break
-            i += 1
-        src = src[:i] + DRAW_BLOCK + src[i:]
-
-    last_brace = src.rindex("}")
-    src = src[:last_brace] + HELPER_BLOCK + src[last_brace:]
-
-    _write(DIALOG_CELL_PATH, src)
-    print("[chats] DialogCell.java patched successfully")
-
-
-# ---------------------------------------------------------------------------
-# 2. Патч SharedConfig.java
-# ---------------------------------------------------------------------------
-
-CONFIG_FLAGS = """
-    // ---- ZetraGram v4: chats UI flags ----
-    public static boolean zetraUnreadHighlight = true;
-    public static boolean zetraUnreadRing      = true;
-    public static boolean zetraUnreadTimer     = true;
-    public static float   zetraUnreadTintAlpha = 0.10f;
-"""
-
-
-def patch_shared_config():
-    if not os.path.exists(SHARED_CONFIG_PATH):
-        print(f"[chats] SharedConfig.java not found at {SHARED_CONFIG_PATH}, skipping...")
-        return
-
-    src = _read(SHARED_CONFIG_PATH)
-    if "zetraUnreadHighlight" in src:
-        print("[chats] SharedConfig.java already patched")
-        return
-
-    marker = re.search(r"public\s+class\s+SharedConfig", src)
-    if not marker:
-        print("[chats] SharedConfig class header not found, skipping...")
-        return
-
-    brace = src.index("{", marker.end())
-    src = src[:brace + 1] + CONFIG_FLAGS + src[brace + 1:]
-    _write(SHARED_CONFIG_PATH, src)
-    print("[chats] SharedConfig.java patched successfully")
-
-
-# ---------------------------------------------------------------------------
-# 3. Публичный API
-# ---------------------------------------------------------------------------
-
+def matching_brace(src, opening):
+    depth = 0
+    for i in range(opening, len(src)):
+        if src[i] == "{": depth += 1
+        elif src[i] == "}":
+            depth -= 1
+            if depth == 0: return i
+    return -1
 def apply():
-    patch_shared_config()
-    patch_dialog_cell()
+    os.makedirs(os.path.dirname(TRACKER_PATH), exist_ok=True)
+    with open(TRACKER_PATH, "w", encoding="utf-8") as f: f.write(TRACKER_SRC)
+    if not os.path.exists(DIALOG_CELL): raise FileNotFoundError(DIALOG_CELL)
+    with open(DIALOG_CELL, "r", encoding="utf-8") as f: src = f.read()
+    if "FGOwedReplyTracker" not in src:
+        m = re.search(r"public[ ]+class[ ]+DialogCell[ ]*[^{}]*[{]", src)
+        if not m: raise RuntimeError("DialogCell class declaration not found")
+        src = src[:m.end()] + FIELDS + src[m.end():]
+    m = re.search(r"public[ ]+boolean[ ]+update[ ]*[(][ ]*int[ ]+[A-Za-z_][A-Za-z0-9_]*[ ]*,[ ]*boolean[ ]+[A-Za-z_][A-Za-z0-9_]*[ ]*[)]", src)
+    if not m: raise RuntimeError("DialogCell.update(int, boolean) not found")
+    op = src.index("{", m.end()); cl = matching_brace(src, op)
+    if cl < 0: raise RuntimeError("DialogCell.update() braces are unbalanced")
+    if "updateOwedReplyState();" not in src[op:cl]:
+        src = src[:cl] + chr(10) + "        updateOwedReplyState();" + chr(10) + src[cl:]
+    m = re.search(r"protected[ ]+void[ ]+onDraw[ ]*[(][ ]*Canvas[ ]+[A-Za-z_][A-Za-z0-9_]*[ ]*[)]", src)
+    if not m: raise RuntimeError("DialogCell.onDraw(Canvas) not found")
+    op = src.index("{", m.end()); cl = matching_brace(src, op)
+    if cl < 0: raise RuntimeError("DialogCell.onDraw() braces are unbalanced")
+    body = src[op:cl]; anchor = "storyParams.forceState = s;"
+    if "FGOwedReplyTracker.drawOnAvatar" not in body:
+        pos = body.find(anchor)
+        if pos < 0: raise RuntimeError("Avatar story drawing anchor not found")
+        pos += len(anchor); body = body[:pos] + DRAW + body[pos:]
+        src = src[:op + 1] + body + src[cl:]
+    with open(DIALOG_CELL, "w", encoding="utf-8") as f: f.write(src)
+    print("[chats] Finegram OwedReply tracker and DialogCell integration applied")
