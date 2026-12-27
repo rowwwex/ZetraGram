@@ -79,9 +79,7 @@ jobs:
           printf "sdk.dir=%s\nTELEGRAM_APP_ID=%s\nTELEGRAM_APP_HASH=%s\n" "$ANDROID_HOME" "$app_id" "$app_hash" > local.properties
 
           find . -maxdepth 4 \( -name "build.gradle*" -o -name "*.kt" -o -name "*.properties" -o -name "google-services.json" \) -exec sed -i 's|com\.exteraless\.app|com.zetragram.messenger|g' {} +
-          find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@exteraless|@ZetraGram|g' {} +
   
-          find TMessagesProj/src/main/res* -name "strings*.xml" -exec sed -i -E 's|>([^<]*)[Ee]xteraless([^<]*)<|>\1ZetraGram\2<|g; s|@exteraless|@ZetraGram|g' {} +
           sed -i -E "s|(GIT_HASH\s*=\s*\")[^\"]*(\")|\1${GITHUB_SHA:0:7}\2|g" TMessagesProj/build.gradle build.gradle || true
           # fallback: если COMMIT_ID не задан — брать GITHUB_SHA (для versionName / OTA)
           sed -i "s|def commitId = System.getenv('COMMIT_ID')|def commitId = System.getenv('COMMIT_ID') ?: System.getenv('GITHUB_SHA')|" TMessagesProj/build.gradle || true
