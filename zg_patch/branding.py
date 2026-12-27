@@ -36,7 +36,7 @@ import java.security.MessageDigest;
 
 public class ForkInfoActivity extends BaseNekoSettingsActivity {{
     private static final String[] AUTH_HASHES = new String[] {{ {hashes_java} }};
-    private int baseHeaderRow, exteralessRow, whatsNewRow, baseDividerRow;
+    private int baseHeaderRow, baseClientRow, exteralessRow, whatsNewRow, baseDividerRow;
     private int thanksHeaderRow, telegramRow, githubRow, geminiRow, claudeRow, chatgptRow, thanksDividerRow;
 
     public static boolean isOwnerAccount() {{
@@ -59,6 +59,7 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
     protected void updateRows() {{
         super.updateRows();
         baseHeaderRow = addRow("baseHeader");
+        baseClientRow = addRow("baseClient");
         exteralessRow = addRow("exteraless");
         whatsNewRow = addRow("whatsNew");
         baseDividerRow = addRow();
@@ -71,8 +72,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
         thanksDividerRow = addRow();
     }}
 
-    @Override protected String getActionBarTitle() {{ return "О форке"; }}
-    @Override protected String getKey() {{ return "ZetraGram_fork_info"; }}
+    @Override protected String getActionBarTitle() {{ return "Архитектура и сведения"; }}
+    @Override protected String getKey() {{ return "ZetraGram_architecture"; }}
     @Override protected BaseListAdapter createAdapter(Context context) {{ return new ListAdapter(context); }}
 
     @Override
@@ -82,8 +83,9 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
             return;
         }}
         String url = null;
-        if (position == exteralessRow) url = "https://github.com";
-        else if (position == telegramRow) url = "https://t.me";
+        if (position == baseClientRow) url = "https://github.com/exteraless/exteraless";
+        else if (position == exteralessRow) url = "https://github.com/rowwwex/ZetraGram";
+        else if (position == telegramRow) url = "https://t.me/exteraless";
         else if (position == githubRow) url = "https://github.com";
         else if (position == geminiRow) url = "https://google.com";
         else if (position == claudeRow) url = "https://claude.ai";
@@ -108,9 +110,10 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                 else if (position == thanksHeaderRow) cell.setText("Благодарности и ссылки");
             }} else if (holder.getItemViewType() == TYPE_TEXT) {{
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == exteralessRow) cell.setTextAndValueAndIcon("ZetraGram", "на базе exteraless", R.drawable.msg_language, true);
+                if (position == baseClientRow) cell.setTextAndValueAndIcon("exteraless", "Базовый клиент", R.drawable.msg_language, true);
+                else if (position == exteralessRow) cell.setTextAndValueAndIcon("ZetraGram", "Форк и исходный код", R.drawable.msg_language, true);
                 else if (position == whatsNewRow) cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);
-                else if (position == telegramRow) cell.setTextAndValueAndIcon("Telegram", "Официальный канал", R.drawable.msg_saved, true);
+                else if (position == telegramRow) cell.setTextAndValueAndIcon("exteraless", "Исходный канал", R.drawable.msg_saved, true);
                 else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Исходный код", R.drawable.msg_language, true);
                 else if (position == geminiRow) cell.setTextAndValueAndIcon("Gemini", "Google AI", R.drawable.msg_bot, true);
                 else if (position == claudeRow) cell.setTextAndValueAndIcon("Claude", "Anthropic", R.drawable.msg_bot, true);
@@ -139,19 +142,13 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                                        .replace('buildConfigField "String", "GIT_HASH", "\\"\\""', f'buildConfigField "String", "GIT_HASH", "\\"{short_sha}\\""'))
 
     patch_file("TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java",
-               lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s)
-                          .replace('"exteraless"', '"ZetraGram"')
-                          .replace('"Exteraless"', '"ZetraGram"'))
+               lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s))
 
     for root, _, files in os.walk("TMessagesProj/src/main/java"):
         for fn in files:
-            if fn.endswith((".java", ".kt")) and fn != "ForkInfoActivity.java":
+            if fn == "DialogsActivity.java":
                 p = os.path.join(root, fn)
-                patch_file(p, lambda s: s.replace('exteraless/exteraless', 'rowwwex/ZetraGram')
-                                         .replace('exteraless/ZetraGram', 'rowwwex/ZetraGram')
-                                         .replace('@exteraless', '@ZetraGram')
-                                         .replace('"exteraless"', '"ZetraGram"')
-                                         .replace('"Exteraless"', '"ZetraGram"'))
+                patch_file(p, lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s))
             if "OpenExteraSettingsActivity" in fn:
                 def patch_prefs(s):
                     # 1. Добавляем поля для новой структуры меню и шапки
@@ -168,7 +165,7 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
 
                     # 4. Отрисовка ячеек (onBindViewHolder для TextCell)
                     s = re.sub(r'(TextCell\s+cell\s*=\s*\(TextCell\)\s*holder\.itemView;\s*)if\s*\(\s*position\s*==\s*generalRow\s*\)\s*\{',
-                               r'\1if (position == updateBannerRow) {\n                        cell.setTextAndIcon("Об обновлении", R.drawable.msg_info, true);\n                    } else if (position == changelogRow) {\n                        cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("О форке", R.drawable.msg_info, false);\n                    } else if (position == profileCustRow) {\n                        cell.setTextAndIcon("Кастомизация профиля", R.drawable.msg_openprofile, true);\n                    } else if (position == zgAccountRow) {\n                        cell.setTextAndIcon("Аккаунт ZetraGram", R.drawable.msg_bot, true);\n                    } else if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Шрифты", R.drawable.msg_theme, true);\n                    } else if (position == adminPanelRow) {\n                        cell.setTextAndIcon("Админ-панель", R.drawable.msg_secret, true);\n                    } else if (position == generalRow) {', s, count=1)
+                               r'\1if (position == updateBannerRow) {\n                        cell.setTextAndIcon("Об обновлении", R.drawable.msg_info, true);\n                    } else if (position == changelogRow) {\n                        cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);\n                    } else if (position == forkInfoRow) {\n                        cell.setTextAndIcon("Архитектура и сведения", R.drawable.msg_info, false);\n                    } else if (position == profileCustRow) {\n                        cell.setTextAndIcon("Кастомизация профиля", R.drawable.msg_openprofile, true);\n                    } else if (position == zgAccountRow) {\n                        cell.setTextAndIcon("Аккаунт ZetraGram", R.drawable.msg_bot, true);\n                    } else if (position == sgThemesRow) {\n                        cell.setTextAndIcon("Шрифты", R.drawable.msg_theme, true);\n                    } else if (position == adminPanelRow) {\n                        cell.setTextAndIcon("Админ-панель", R.drawable.msg_secret, true);\n                    } else if (position == generalRow) {', s, count=1)
 
                     # 5. Типы элементов (getItemViewType)
                     s = re.sub(
@@ -185,15 +182,4 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                     return s
                 patch_file(os.path.join(root, fn), patch_prefs)
 
-            if "Updater" in fn or "Update" in fn:
-                patch_file(os.path.join(root, fn),
-                           lambda s: re.sub(r'(changelogTextView\.setText\([^;]+\);)',
-                                            r'\1\n        app.exteraless.settings.ZgBadgeStore.bindChangelogView(changelogTextView);', s))
-
-    for root, _, files in os.walk("TMessagesProj/src/main/res"):
-        for fn in files:
-            if fn.endswith(".xml"):
-                patch_file(os.path.join(root, fn),
-                           lambda s: s.replace("@exteraless", "@ZetraGram")
-                                      .replace(">exteraless<", ">ZetraGram<")
-                                      .replace(">Exteraless<", ">ZetraGram<"))
+    # Keep updater sources and upstream attribution/resource strings untouched.

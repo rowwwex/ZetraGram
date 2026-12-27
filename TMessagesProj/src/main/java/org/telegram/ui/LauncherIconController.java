@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 
 import org.telegram.messenger.ApplicationLoader;
@@ -9,6 +10,27 @@ import org.telegram.messenger.R;
 
 public class LauncherIconController {
     public static void tryFixLauncherIconIfNeeded() {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null) {
+            return;
+        }
+
+        // Android or launcher updates may reset component overrides. Restore the
+        // user's last explicit choice before falling back to the default icon.
+        SharedPreferences preferences = ctx.getSharedPreferences("launcher_icon", Context.MODE_PRIVATE);
+        String selected = preferences.getString("selected", null);
+        if (selected != null) {
+            try {
+                LauncherIcon preferred = LauncherIcon.valueOf(selected);
+                if (!isEnabled(preferred)) {
+                    setIcon(preferred);
+                }
+                return;
+            } catch (IllegalArgumentException ignored) {
+                preferences.edit().remove("selected").apply();
+            }
+        }
+
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
                 return;
@@ -30,6 +52,14 @@ public class LauncherIconController {
 
     public static void setIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null || icon == null) {
+            return;
+        }
+        // Persist first so the selection survives an immediate process restart
+        // or a launcher/package-manager state reset during an APK update.
+        ctx.getSharedPreferences("launcher_icon", Context.MODE_PRIVATE)
+                .edit().putString("selected", icon.name()).commit();
+
         PackageManager pm = ctx.getPackageManager();
         for (LauncherIcon i : LauncherIcon.values()) {
             pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :

@@ -100,13 +100,17 @@ public final class AppIcons {
     }
 
     public static void apply(LauncherIcon icon) {
+        if (icon == null) {
+            return;
+        }
         pending = icon;
-        Utilities.globalQueue.postRunnable(() -> {
+        try {
+            // Apply component aliases immediately; a queued background update
+            // could lose a race with process recreation and startup fallback.
             LauncherIconController.setIcon(icon);
-            if (pending == icon) {
-                pending = null;
-            }
-        });
+        } finally {
+            pending = null;
+        }
     }
 
     // слои 108dp, а видно только 72dp в центре
