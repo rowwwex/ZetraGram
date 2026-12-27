@@ -10,9 +10,7 @@ import branding
 import badges
 import profile
 import chats
-import blur
 import themes
-import network_music
 import peek_online
 
 
@@ -34,19 +32,13 @@ def main():
     print("[5/10] Applying Finegram profile UI & auto-banner logic...")
     profile.apply()
 
-    print("[6/10] Applying chats UI patch (DialogCell + settings)...")
+    print("[6/8] Applying Finegram OwedReply tracker...")
     chats.apply()
 
-    print("[7/10] Applying blur, liquid glass & animations...")
-    blur.apply()
-
-    print("[8/10] Applying themes, wallpaper generator & custom badges...")
+    print("[7/8] Applying Telegram themes screen...")
     themes.apply()
 
-    print("[9/10] Applying network DPI bypass & music hub...")
-    network_music.apply()
-
-    print("[10/10] Applying peek online (AyuGram style)...")
+    print("[8/8] Applying privacy-safe online status refresh...")
     peek_online.apply()
 
     print("=== ZetraGram v5 Patch Done Successfully ===")
