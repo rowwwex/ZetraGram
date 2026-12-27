@@ -50,15 +50,23 @@ public class LauncherIconController {
                 || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.EXTERALESS;
     }
 
+    public static void rememberIcon(LauncherIcon icon) {
+        Context ctx = ApplicationLoader.applicationContext;
+        if (ctx == null || icon == null) {
+            return;
+        }
+        // Persist before the asynchronous PackageManager update can race with
+        // process recreation or an APK update.
+        ctx.getSharedPreferences("launcher_icon", Context.MODE_PRIVATE)
+                .edit().putString("selected", icon.name()).commit();
+    }
+
     public static void setIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         if (ctx == null || icon == null) {
             return;
         }
-        // Persist first so the selection survives an immediate process restart
-        // or a launcher/package-manager state reset during an APK update.
-        ctx.getSharedPreferences("launcher_icon", Context.MODE_PRIVATE)
-                .edit().putString("selected", icon.name()).commit();
+        rememberIcon(icon);
 
         PackageManager pm = ctx.getPackageManager();
         for (LauncherIcon i : LauncherIcon.values()) {

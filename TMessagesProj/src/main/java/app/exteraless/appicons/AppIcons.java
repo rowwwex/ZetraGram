@@ -104,13 +104,17 @@ public final class AppIcons {
             return;
         }
         pending = icon;
-        try {
-            // Apply component aliases immediately; a queued background update
-            // could lose a race with process recreation and startup fallback.
-            LauncherIconController.setIcon(icon);
-        } finally {
-            pending = null;
-        }
+        // Save the choice synchronously, then update aliases off the UI thread.
+        LauncherIconController.rememberIcon(icon);
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                LauncherIconController.setIcon(icon);
+            } finally {
+                if (pending == icon) {
+                    pending = null;
+                }
+            }
+        });
     }
 
     // слои 108dp, а видно только 72dp в центре
