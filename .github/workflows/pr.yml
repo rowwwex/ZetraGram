@@ -38,6 +38,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Apply unread chat ring patch
+        run: |
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "zg_patch")
+          import chats
+          chats.apply()
+          PY
       - name: Point Chaquopy at that Python
         run: echo "CHAQUOPY_BUILD_PYTHON=$(which python3.11 || which python)" >> $GITHUB_ENV
       - name: Set up Ccache

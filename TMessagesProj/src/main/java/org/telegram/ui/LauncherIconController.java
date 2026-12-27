@@ -33,6 +33,8 @@ public class LauncherIconController {
 
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
+                // Capture an existing choice so it can be restored after a future APK update.
+                preferences.edit().putString("selected", icon.name()).apply();
                 return;
             }
         }

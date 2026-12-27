@@ -178,7 +178,20 @@ def patch_dialog_cell():
     m_draw = re.search(r"protected\s+void\s+onDraw\s*\(\s*(?:android\.graphics\.)?Canvas\s+\w+\s*\)", src)
     if m_draw:
         brace = src.index("{", m_draw.end())
-        src = src[:brace + 1] + DRAW_BLOCK + src[brace + 1:]
+        depth = 0
+        opened = False
+        i = brace
+        while i < len(src):
+            c = src[i]
+            if c == "{":
+                depth += 1
+                opened = True
+            elif c == "}":
+                depth -= 1
+                if opened and depth == 0:
+                    break
+            i += 1
+        src = src[:i] + DRAW_BLOCK + src[i:]
 
     last_brace = src.rindex("}")
     src = src[:last_brace] + HELPER_BLOCK + src[last_brace:]
