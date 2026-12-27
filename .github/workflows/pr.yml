@@ -74,6 +74,8 @@ jobs:
       - name: Debug Build
         run: |
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
+          export TELEGRAM_APP_ID="${{ secrets.APP_ID }}"
+          export TELEGRAM_APP_HASH="${{ secrets.APP_HASH }}"
           export DEBUG_BUILD=true
           sed -i 's/signingConfig = signingConfigs.release//g' TMessagesProj/build.gradle
           ./gradlew TMessagesProj:assembleDebug

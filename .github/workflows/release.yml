@@ -74,8 +74,12 @@ jobs:
           COMMIT_ID: ${{ github.sha }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
-          app_id="${SECRET_APP_ID:-4}"
-          app_hash="${SECRET_APP_HASH:-014b35b6184100b085b0d0572f9b5103}"
+          if [[ -z "$SECRET_APP_ID" || -z "$SECRET_APP_HASH" ]]; then
+            echo "::error::Set Actions secrets APP_ID and APP_HASH to your own Telegram API credentials from my.telegram.org."
+            exit 1
+          fi
+          app_id="$SECRET_APP_ID"
+          app_hash="$SECRET_APP_HASH"
           printf "sdk.dir=%s\nTELEGRAM_APP_ID=%s\nTELEGRAM_APP_HASH=%s\n" "$ANDROID_HOME" "$app_id" "$app_hash" > local.properties
 
           find . -maxdepth 4 \( -name "build.gradle*" -o -name "*.kt" -o -name "*.properties" -o -name "google-services.json" \) -exec sed -i 's|com\.exteraless\.app|com.zetragram.messenger|g' {} +
