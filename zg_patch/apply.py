@@ -7,41 +7,37 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import icons
 import fonts
 import branding
-import badges
-import profile
 import chats
 import themes
+import changelog
 import peek_online
 
 
 def main():
-    print("=== ZetraGram v5 Patch Start ===")
+    print("=== ZetraGram Patch Start ===")
 
-    print("[1/10] Applying icons...")
+    print("[1/7] Applying icons...")
     icons.apply()
 
-    print("[2/10] Applying fonts...")
+    print("[2/7] Applying fonts...")
     fonts.apply()
 
-    print("[3/10] Applying branding...")
+    print("[3/7] Applying branding...")
     branding.apply()
 
-    print("[4/10] Applying badges & admin logic...")
-    badges.apply()
+    print("[4/7] Applying standalone changelog dialog...")
+    changelog.apply()
 
-    print("[5/10] Applying Finegram profile UI & auto-banner logic...")
-    profile.apply()
-
-    print("[6/8] Applying Finegram OwedReply tracker...")
+    print("[5/7] Applying Finegram OwedReply tracker...")
     chats.apply()
 
-    print("[7/8] Applying Telegram themes screen...")
+    print("[6/7] Applying Telegram themes screen...")
     themes.apply()
 
-    print("[8/8] Applying privacy-safe online status refresh...")
+    print("[7/7] Applying privacy-safe online status refresh...")
     peek_online.apply()
 
-    print("=== ZetraGram v5 Patch Done Successfully ===")
+    print("=== ZetraGram Patch Done Successfully ===")
 
 
 if __name__ == "__main__":
