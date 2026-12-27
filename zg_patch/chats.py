@@ -19,6 +19,12 @@ FIELDS = """
 DRAW = """
                 if (owedReplyState != null && isDialogCell && !isDialogFolder() && !isTopic && !isShareToStoryCell) {
                     android.graphics.RectF bounds = storyParams.originalAvatarRect;
+                    if (bounds.isEmpty() && avatarImage.getImageWidth() > 0 && avatarImage.getImageHeight() > 0) {
+                        org.telegram.messenger.AndroidUtilities.rectTmp.set(
+                                avatarImage.getImageX(), avatarImage.getImageY(),
+                                avatarImage.getImageX2(), avatarImage.getImageY2());
+                        bounds = org.telegram.messenger.AndroidUtilities.rectTmp;
+                    }
                     if (!bounds.isEmpty()) {
                         com.th3nekit.finegram.chats.FGOwedReplyTracker.drawOnAvatar(canvas, bounds, owedReplyState,
                                 owedReplyBgColor != 0 ? owedReplyBgColor : org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite, resourcesProvider));
@@ -47,7 +53,10 @@ def apply():
     op = src.index("{", m.end()); cl = matching_brace(src, op)
     if cl < 0: raise RuntimeError("DialogCell.update() braces are unbalanced")
     if "updateOwedReplyState();" not in src[op:cl]:
-        src = src[:cl] + chr(10) + "        updateOwedReplyState();" + chr(10) + src[cl:]
+        return_pos = src.rfind("return requestLayout;", op, cl)
+        if return_pos < 0:
+            raise RuntimeError("DialogCell.update() return point not found")
+        src = src[:return_pos] + "        updateOwedReplyState();" + chr(10) + "        " + src[return_pos:]
     m = re.search(r"protected[ ]+void[ ]+onDraw[ ]*[(][ ]*Canvas[ ]+[A-Za-z_][A-Za-z0-9_]*[ ]*[)]", src)
     if not m: raise RuntimeError("DialogCell.onDraw(Canvas) not found")
     op = src.index("{", m.end()); cl = matching_brace(src, op)
