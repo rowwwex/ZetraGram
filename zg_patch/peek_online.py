@@ -14,7 +14,6 @@ import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.Vector;
-import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.ActionBar.BaseFragment;
 
@@ -54,168 +53,53 @@ public class PeekOnlineHelper {
     }
 
     public static void peekUserOnline(final BaseFragment fragment, final int currentAccount, final long userId) {
-        if (fragment == null || fragment.getParentActivity() == null) {
-            return;
-        }
+        if (fragment == null || fragment.getParentActivity() == null) return;
         final MessagesController mc = MessagesController.getInstance(currentAccount);
         final ConnectionsManager cm = ConnectionsManager.getInstance(currentAccount);
         final TLRPC.User targetUser = mc.getUser(userId);
         if (targetUser == null) {
+            showToast(fragment, "Пользователь не найден");
+            return;
+        }
+        final TLRPC.InputUser inputUser = mc.getInputUser(targetUser);
+        if (inputUser == null) {
+            showToast(fragment, "Не удалось получить данные пользователя");
             return;
         }
 
-        showToast(fragment, "Проверяю статус...");
-
-        TL_account.getPrivacy getReq = new TL_account.getPrivacy();
-        getReq.key = new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
-
-        cm.sendRequest(getReq, new RequestDelegate() {
+        showToast(fragment, "Обновляю доступный статус...");
+        TLRPC.TL_users_getUsers request = new TLRPC.TL_users_getUsers();
+        request.id.add(inputUser);
+        cm.sendRequest(request, new RequestDelegate() {
             @Override
-            public void run(TLObject response, TLRPC.TL_error error) {
-                if (error != null || !(response instanceof TL_account.privacyRules)) {
-                    AndroidUtilities.runOnUIThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            showToast(fragment, "Не удалось получить настройки приватности");
-                        }
-                    });
-                    return;
-                }
-
-                final TL_account.privacyRules currentRules = (TL_account.privacyRules) response;
-                final ArrayList<TLRPC.InputPrivacyRule> originalInputRules = convertToInputRules(currentRules.rules, mc);
-
-                ArrayList<TLRPC.InputPrivacyRule> tempRules = new ArrayList<>(originalInputRules);
-                TLRPC.TL_inputPrivacyValueAllowUsers allowUserRule = new TLRPC.TL_inputPrivacyValueAllowUsers();
-                TLRPC.InputUser inputTarget = mc.getInputUser(targetUser);
-                if (inputTarget == null) {
-                    return;
-                }
-                allowUserRule.users.add(inputTarget);
-                tempRules.add(0, allowUserRule);
-
-                TL_account.setPrivacy setTempReq = new TL_account.setPrivacy();
-                setTempReq.key = new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
-                setTempReq.rules = tempRules;
-
-                cm.sendRequest(setTempReq, new RequestDelegate() {
+            public void run(final TLObject response, final TLRPC.TL_error error) {
+                AndroidUtilities.runOnUIThread(new Runnable() {
                     @Override
-                    public void run(TLObject setResp, TLRPC.TL_error setErr) {
-                        if (setErr != null) {
-                            AndroidUtilities.runOnUIThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    showToast(fragment, "Ошибка при временном открытии статуса");
-                                }
-                            });
+                    public void run() {
+                        if (error != null || !(response instanceof Vector)) {
+                            showToast(fragment, "Не удалось обновить статус");
                             return;
                         }
+                        Vector vector = (Vector) response;
+                        if (vector.objects.isEmpty() || !(vector.objects.get(0) instanceof TLRPC.User)) {
+                            showToast(fragment, "Статус недоступен");
+                            return;
+                        }
+                        TLRPC.User updatedUser = (TLRPC.User) vector.objects.get(0);
+                        ArrayList<TLRPC.User> users = new ArrayList<>();
+                        users.add(updatedUser);
+                        mc.putUsers(users, false);
 
-                        TLRPC.TL_users_getUsers usersReq = new TLRPC.TL_users_getUsers();
-                        usersReq.id.add(mc.getInputUser(targetUser));
-
-                        cm.sendRequest(usersReq, new RequestDelegate() {
-                            @Override
-                            public void run(final TLObject usersResp, final TLRPC.TL_error usersErr) {
-                                restorePrivacy(cm, originalInputRules);
-
-                                AndroidUtilities.runOnUIThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (usersErr != null || !(usersResp instanceof Vector)) {
-                                            showToast(fragment, "Не удалось получить статус пользователя");
-                                            return;
-                                        }
-                                        Vector vector = (Vector) usersResp;
-                                        if (vector.objects.isEmpty() || !(vector.objects.get(0) instanceof TLRPC.User)) {
-                                            showToast(fragment, "Пользователь не найден");
-                                            return;
-                                        }
-                                        TLRPC.User updatedUser = (TLRPC.User) vector.objects.get(0);
-                                        ArrayList<TLRPC.User> list = new ArrayList<>();
-                                        list.add(updatedUser);
-                                        mc.putUsers(list, false);
-
-                                        String formatted = formatStatus(currentAccount, updatedUser);
-                                        peekedStatusCache.put(userId, formatted);
-                                        peekedTimeCache.put(userId, System.currentTimeMillis());
-
-                                        NotificationCenter.getInstance(currentAccount)
-                                                .postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_STATUS);
-
-                                        showToast(fragment, UserObject.getFirstName(updatedUser) + ": " + formatted);
-                                    }
-                                });
-                            }
-                        });
+                        String formatted = formatStatus(currentAccount, updatedUser);
+                        peekedStatusCache.put(userId, formatted);
+                        peekedTimeCache.put(userId, System.currentTimeMillis());
+                        NotificationCenter.getInstance(currentAccount).postNotificationName(
+                                NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_STATUS);
+                        showToast(fragment, UserObject.getFirstName(updatedUser) + ": " + formatted);
                     }
                 });
             }
         });
-    }
-
-    private static void restorePrivacy(ConnectionsManager cm, ArrayList<TLRPC.InputPrivacyRule> originalRules) {
-        TL_account.setPrivacy restoreReq = new TL_account.setPrivacy();
-        restoreReq.key = new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
-        restoreReq.rules = originalRules;
-        cm.sendRequest(restoreReq, new RequestDelegate() {
-            @Override
-            public void run(TLObject response, TLRPC.TL_error error) {
-            }
-        });
-    }
-
-    private static ArrayList<TLRPC.InputPrivacyRule> convertToInputRules(ArrayList<TLRPC.PrivacyRule> rules, MessagesController mc) {
-        ArrayList<TLRPC.InputPrivacyRule> result = new ArrayList<>();
-        if (rules == null) {
-            result.add(new TLRPC.TL_inputPrivacyValueDisallowAll());
-            return result;
-        }
-        for (TLRPC.PrivacyRule rule : rules) {
-            if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
-                result.add(new TLRPC.TL_inputPrivacyValueAllowAll());
-            } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll) {
-                result.add(new TLRPC.TL_inputPrivacyValueDisallowAll());
-            } else if (rule instanceof TLRPC.TL_privacyValueAllowContacts) {
-                result.add(new TLRPC.TL_inputPrivacyValueAllowContacts());
-            } else if (rule instanceof TLRPC.TL_privacyValueDisallowContacts) {
-                result.add(new TLRPC.TL_inputPrivacyValueDisallowContacts());
-            } else if (rule instanceof TLRPC.TL_privacyValueAllowUsers) {
-                TLRPC.TL_inputPrivacyValueAllowUsers r = new TLRPC.TL_inputPrivacyValueAllowUsers();
-                for (Long uid : ((TLRPC.TL_privacyValueAllowUsers) rule).users) {
-                    TLRPC.InputUser iu = mc.getInputUser(uid);
-                    if (iu != null) {
-                        r.users.add(iu);
-                    }
-                }
-                if (!r.users.isEmpty()) {
-                    result.add(r);
-                }
-            } else if (rule instanceof TLRPC.TL_privacyValueDisallowUsers) {
-                TLRPC.TL_inputPrivacyValueDisallowUsers r = new TLRPC.TL_inputPrivacyValueDisallowUsers();
-                for (Long uid : ((TLRPC.TL_privacyValueDisallowUsers) rule).users) {
-                    TLRPC.InputUser iu = mc.getInputUser(uid);
-                    if (iu != null) {
-                        r.users.add(iu);
-                    }
-                }
-                if (!r.users.isEmpty()) {
-                    result.add(r);
-                }
-            } else if (rule instanceof TLRPC.TL_privacyValueAllowChatParticipants) {
-                TLRPC.TL_inputPrivacyValueAllowChatParticipants r = new TLRPC.TL_inputPrivacyValueAllowChatParticipants();
-                r.chats.addAll(((TLRPC.TL_privacyValueAllowChatParticipants) rule).chats);
-                result.add(r);
-            } else if (rule instanceof TLRPC.TL_privacyValueDisallowChatParticipants) {
-                TLRPC.TL_inputPrivacyValueDisallowChatParticipants r = new TLRPC.TL_inputPrivacyValueDisallowChatParticipants();
-                r.chats.addAll(((TLRPC.TL_privacyValueDisallowChatParticipants) rule).chats);
-                result.add(r);
-            }
-        }
-        if (result.isEmpty()) {
-            result.add(new TLRPC.TL_inputPrivacyValueDisallowAll());
-        }
-        return result;
     }
 
     public static String formatStatus(int currentAccount, TLRPC.User user) {
