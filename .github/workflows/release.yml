@@ -89,12 +89,6 @@ jobs:
                     
           pip install -q Pillow
           python3 zg_patch/apply.py
-          python3 - <<'PY'
-          import sys
-          sys.path.insert(0, "zg_patch")
-          import chats
-          chats.apply()
-          PY
 
       - name: Free up disk space
         run: |
