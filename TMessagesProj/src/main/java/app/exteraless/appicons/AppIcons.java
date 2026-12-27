@@ -100,11 +100,19 @@ public final class AppIcons {
     }
 
     public static void apply(LauncherIcon icon) {
+        if (icon == null) {
+            return;
+        }
         pending = icon;
+        // Save the choice synchronously, then update aliases off the UI thread.
+        LauncherIconController.rememberIcon(icon);
         Utilities.globalQueue.postRunnable(() -> {
-            LauncherIconController.setIcon(icon);
-            if (pending == icon) {
-                pending = null;
+            try {
+                LauncherIconController.setIcon(icon);
+            } finally {
+                if (pending == icon) {
+                    pending = null;
+                }
             }
         });
     }
