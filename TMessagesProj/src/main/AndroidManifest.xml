@@ -141,7 +141,7 @@
              на рабочем столе появлялась синяя иконка апстрима. -->
         <activity-alias
             android:enabled="true"
-            android:name="org.telegram.messenger.ExteralessIcon"
+            android:name="org.telegram.messenger.ZetraGramIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
             android:icon="@mipmap/ic_launcher_exteraless"
             android:roundIcon="@mipmap/ic_launcher_exteraless_round"

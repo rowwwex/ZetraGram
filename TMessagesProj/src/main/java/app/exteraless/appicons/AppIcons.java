@@ -31,7 +31,7 @@ public final class AppIcons {
 
     // пока все подписи пустые, строка под названием не показывается
     static {
-        DESCRIPTIONS.put("EXTERALESS", R.string.AppIconInfoExteraless);
+        DESCRIPTIONS.put("ZETRAGRAM", R.string.AppIconInfoExteraless);
         DESCRIPTIONS.put("BLUEPRINT", R.string.AppIconInfoBlueprint);
         DESCRIPTIONS.put("RED", R.string.AppIconInfoRed);
         DESCRIPTIONS.put("NYA", R.string.AppIconInfoNya);
@@ -96,7 +96,7 @@ public final class AppIcons {
                 return icon;
             }
         }
-        return LauncherIcon.EXTERALESS;
+        return LauncherIcon.ZETRAGRAM;
     }
 
     public static void apply(LauncherIcon icon) {

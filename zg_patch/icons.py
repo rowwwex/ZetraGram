@@ -40,13 +40,23 @@ def apply():
         # Исходная картинка целиком, без уменьшения и без вклейки в квадрат
         raw_im = Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)
 
-        # Цвет фона = среднее по серединам краёв (в углах могут быть облака)
+        # Keep the complete artwork inside the adaptive-icon safe area.
+        # The launcher reveals only the central portion of a 108dp foreground layer.
+        # A small 6% fit correction prevents the outer tips from being clipped without
+        # making the logo look distant or changing its proportions.
         pts = [(256, 2), (256, 509), (2, 256), (509, 256)]
         rs = gs = bs = 0
         for (x, y) in pts:
             r, g, b = raw_im.getpixel((x, y))
             rs += r; gs += g; bs += b
-        bg_hex = "#{:02X}{:02X}{:02X}".format(rs // 4, gs // 4, bs // 4)
+        bg_rgb = (rs // 4, gs // 4, bs // 4)
+        bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
+        fit_size = round(512 * 0.94)
+        fitted = raw_im.resize((fit_size, fit_size), Image.LANCZOS)
+        safe_im = Image.new("RGB", (512, 512), bg_rgb)
+        offset = (512 - fit_size) // 2
+        safe_im.paste(fitted, (offset, offset))
+        raw_im = safe_im
 
         bg_name, fg_name = f"zg_bg_{key_tag}", f"zg_fg_{key_tag}"
 
