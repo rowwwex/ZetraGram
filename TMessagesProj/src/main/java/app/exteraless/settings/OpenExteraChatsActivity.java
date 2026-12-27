@@ -307,6 +307,8 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
     private int wideChannelPostsRow = -1;
     private int wideFeedPostsRow = -1;
     private int channelPostsDividerRow = -1;
+    private int owedReplyRow = -1;
+    private int owedReplyDividerRow = -1;
 
     // Camera
     private int cameraHeaderRow = -1;
@@ -549,6 +551,9 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
         wideChannelPostsRow = addRow("wideChannelPosts");
         wideFeedPostsRow = addRow("wideFeedPosts");
         channelPostsDividerRow = addRow();
+
+        owedReplyRow = addRow("owedReply");
+        owedReplyDividerRow = addRow();
     }
 
     private void updateMenuRows() {
@@ -1766,7 +1771,13 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
     protected void onItemClick(View view, int position, float x, float y) {
         // Клик по телу строки-группы только сворачивает её; мастер-переключатель живёт
         // в правой зоне TextCheckCell2 за разделителем.
-        if (position == repliesGroupRow) {
+        if (position == owedReplyRow) {
+            SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            boolean enabled = !prefs.getBoolean("FG_OwedReplyIndicator_v2", true);
+            prefs.edit().putBoolean("FG_OwedReplyIndicator_v2", enabled).apply();
+            if (view instanceof TextCheckCell) ((TextCheckCell) view).setChecked(enabled);
+            return;
+        } else if (position == repliesGroupRow) {
             repliesExpanded = !repliesExpanded;
             reloadList();
             return;
@@ -2855,7 +2866,9 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
         }
 
         private void bindCheck(TextCheckCell cell, int position) {
-            if (position == adminShortcutsRow) {
+            if (position == owedReplyRow) {
+                cell.setTextAndCheck("Ждут ответа", ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).getBoolean("FG_OwedReplyIndicator_v2", true), false);
+            } else if (position == adminShortcutsRow) {
                 cell.setTextAndCheck(getString(R.string.OEChatsAdminShortcuts), isQuickAdminShortcuts(), false);
             } else if (position == disableGreetingRow) {
                 cell.setTextAndCheck(getString(R.string.OEChatsDisableGreetingSticker), NekoConfig.dontSendGreetingSticker.Bool(), false);
@@ -3085,7 +3098,9 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
         private void bindInfo(TextInfoPrivacyCell cell, int position) {
             boolean bottom = position == rowCount - 1;
             cell.setFixedSize(0);
-            if (position == doubleTapDividerRow) {
+            if (position == owedReplyDividerRow) {
+                cell.setText("Индикатор ожидаемого ответа • Finegram / Th3Nekit / @th3nek1t_projects");
+            } else if (position == doubleTapDividerRow) {
                 cell.setText(getString(R.string.OEChatsDoubleTapInfo));
             } else if (position == hidingChatsDividerRow) {
                 cell.setText(getString(R.string.OEChatsHideSendAsPeerInfo));
@@ -3159,7 +3174,7 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
                     || position == playbackDividerRow || position == voiceDividerRow
                     || position == hidingChatListDividerRow || position == hidingChatsDividerRow
                     || position == hidingStickersDividerRow || position == hidingAiDividerRow
-                    || position == hidingSettingsDividerRow;
+                    || position == hidingSettingsDividerRow || position == owedReplyDividerRow;
         }
 
         private boolean isGroupHeader(int position) {
