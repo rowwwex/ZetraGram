@@ -66,6 +66,6 @@ def apply():
         pos = body.find(anchor)
         if pos < 0: raise RuntimeError("Avatar story drawing anchor not found")
         pos += len(anchor); body = body[:pos] + DRAW + body[pos:]
-        src = src[:op + 1] + body + src[cl:]
+        src = src[:op] + body + src[cl:]
     with open(DIALOG_CELL, "w", encoding="utf-8") as f: f.write(src)
     print("[chats] Finegram OwedReply tracker and DialogCell integration applied")
