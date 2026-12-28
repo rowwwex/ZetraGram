@@ -45,11 +45,9 @@ public class PeekOnlineHelper {
         if (UserObject.isService(user.id) || UserObject.isAnonymous(user)) {
             return false;
         }
-        return user.status instanceof TLRPC.TL_userStatusRecently
-                || user.status instanceof TLRPC.TL_userStatusLastWeek
-                || user.status instanceof TLRPC.TL_userStatusLastMonth
-                || user.status instanceof TLRPC.TL_userStatusEmpty
-                || user.status == null;
+        // Keep the action available for every ordinary user, regardless of
+        // whether Telegram currently exposes an online, offline or hidden status.
+        return true;
     }
 
     public static void peekUserOnline(final BaseFragment fragment, final int currentAccount, final long userId) {
@@ -113,13 +111,13 @@ public class PeekOnlineHelper {
             return LocaleController.formatUserStatus(currentAccount, user);
         }
         if (user.status instanceof TLRPC.TL_userStatusRecently) {
-            return "был(а) недавно (скрыто пользователем)";
+            return "был(а) недавно";
         }
         if (user.status instanceof TLRPC.TL_userStatusLastWeek) {
-            return "был(а) на этой неделе (скрыто пользователем)";
+            return "был(а) на этой неделе";
         }
         if (user.status instanceof TLRPC.TL_userStatusLastMonth) {
-            return "был(а) в этом месяце (скрыто пользователем)";
+            return "был(а) в этом месяце";
         }
         return LocaleController.formatUserStatus(currentAccount, user);
     }
