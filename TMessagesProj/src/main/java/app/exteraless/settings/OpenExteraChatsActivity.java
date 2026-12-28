@@ -1775,7 +1775,7 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
             boolean enabled = !prefs.getBoolean("FG_OwedReplyIndicator_v2", true);
             prefs.edit().putBoolean("FG_OwedReplyIndicator_v2", enabled).apply();
-            if (view instanceof TextCheckCell) ((TextCheckCell) view).setChecked(enabled);
+            if (listAdapter != null) listAdapter.notifyItemChanged(owedReplyRow);
             return;
         } else if (position == repliesGroupRow) {
             repliesExpanded = !repliesExpanded;
@@ -2582,6 +2582,14 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
          * счётчик «N/M» рядом с ним.
          */
         private void bindGroupHeader(TextCheckCell2 cell, int position) {
+            if (position == owedReplyRow) {
+                boolean enabled = ApplicationLoader.applicationContext
+                        .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                        .getBoolean("FG_OwedReplyIndicator_v2", true);
+                cell.useStandardSwitchColors();
+                cell.setTextAndCheck("Ждут ответа", enabled, false);
+                return;
+            }
             // Иначе заголовок группы красный, пока в ней ничего не выбрано:
             // Switch по умолчанию идёт в «разрешительных» цветах экрана прав.
             cell.useStandardSwitchColors();
@@ -3099,7 +3107,7 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             boolean bottom = position == rowCount - 1;
             cell.setFixedSize(0);
             if (position == owedReplyDividerRow) {
-                cell.setText("Индикатор ожидаемого ответа • Finegram / Th3Nekit / @th3nek1t_projects");
+                cell.setText("Функция взята у Finegram • Th3Nekit • @th3nek1t_projects");
             } else if (position == doubleTapDividerRow) {
                 cell.setText(getString(R.string.OEChatsDoubleTapInfo));
             } else if (position == hidingChatsDividerRow) {
@@ -3127,6 +3135,7 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
+            if (position == owedReplyRow) return TYPE_EXPANDABLE_SWITCH;
             if (position == stickerSizeRow) return TYPE_STICKER_SIZE;
             if (position == stickerShapeRow) return TYPE_STICKER_SHAPE;
             if (position == doubleTapRow) return TYPE_DOUBLE_TAP;
