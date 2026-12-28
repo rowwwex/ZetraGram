@@ -23,25 +23,19 @@ import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 
 public class ForkInfoActivity extends BaseNekoSettingsActivity {{
-    private int baseHeaderRow, baseClientRow, exteralessRow, whatsNewRow, baseDividerRow;
-    private int thanksHeaderRow, finegramRow, telegramRow, githubRow, geminiRow, claudeRow, chatgptRow, thanksDividerRow;
+    private int baseHeaderRow, baseClientRow, channelRow, baseDividerRow;
+    private int thanksHeaderRow, finegramRow, telegramRow, githubRow, thanksDividerRow;
 
-
-    @Override
-    protected void updateRows() {{
+    @Override protected void updateRows() {{
         super.updateRows();
         baseHeaderRow = addRow("baseHeader");
         baseClientRow = addRow("baseClient");
-        exteralessRow = addRow("exteraless");
-        whatsNewRow = addRow("whatsNew");
+        channelRow = addRow("channel");
         baseDividerRow = addRow();
         thanksHeaderRow = addRow("thanksHeader");
         finegramRow = addRow("finegram");
         telegramRow = addRow("telegram");
         githubRow = addRow("github");
-        geminiRow = addRow("gemini");
-        claudeRow = addRow("claude");
-        chatgptRow = addRow("chatgpt");
         thanksDividerRow = addRow();
     }}
 
@@ -49,54 +43,36 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
     @Override protected String getKey() {{ return "ZetraGram_architecture"; }}
     @Override protected BaseListAdapter createAdapter(Context context) {{ return new ListAdapter(context); }}
 
-    @Override
-    protected void onItemClick(View view, int position, float x, float y) {{
-        if (position == whatsNewRow) {{
-            app.exteraless.settings.ZgChangelog.showWhatsNewDialog(getParentActivity());
-            return;
-        }}
+    @Override protected void onItemClick(View view, int position, float x, float y) {{
         String url = null;
         if (position == baseClientRow) url = "https://github.com/exteraless/exteraless";
-        else if (position == exteralessRow) url = "https://github.com/rowwwex/ZetraGram";
+        else if (position == channelRow) url = "https://t.me/exteraless";
         else if (position == telegramRow) url = "https://t.me/th3nek1t_projects";
         else if (position == githubRow) url = "https://github.com/Th3Nekit/Finegram";
-        else if (position == geminiRow) url = "https://google.com";
-        else if (position == claudeRow) url = "https://claude.ai";
-        else if (position == chatgptRow) url = "https://chatgpt.com";
-        if (url != null) {{
-            try {{
-                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
-                getParentActivity().startActivity(i);
-            }} catch (Throwable t) {{
-                Browser.openUrl(getParentActivity(), url);
-            }}
-        }}
+        if (url != null) Browser.openUrl(getParentActivity(), url);
     }}
 
     private class ListAdapter extends BaseListAdapter {{
-        public ListAdapter(Context context) {{ super(context); }}
-        @Override
-        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {{
+        ListAdapter(Context context) {{ super(context); }}
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {{
             if (holder.getItemViewType() == TYPE_HEADER) {{
                 HeaderCell cell = (HeaderCell) holder.itemView;
                 if (position == baseHeaderRow) cell.setText("Основа клиента");
-                else if (position == thanksHeaderRow) cell.setText("Благодарности и ссылки");
+                else if (position == thanksHeaderRow) cell.setText("Благодарности");
             }} else if (holder.getItemViewType() == TYPE_TEXT) {{
                 TextCell cell = (TextCell) holder.itemView;
-                if (position == baseClientRow) cell.setTextAndValueAndIcon("exteraless", "Базовый клиент", R.drawable.msg_language, true);
-                else if (position == exteralessRow) cell.setTextAndValueAndIcon("ZetraGram", "Форк и исходный код", R.drawable.msg_language, true);
-                else if (position == whatsNewRow) cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);
-                else if (position == finegramRow) cell.setTextAndValueAndIcon("Finegram", "Спасибо разработчику Th3Nekit", R.drawable.msg_language, false);
-                else if (position == telegramRow) cell.setTextAndValueAndIcon("Telegram", "@th3nek1t_projects", R.drawable.msg_saved, true);
-                else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Th3Nekit / Finegram", R.drawable.msg_language, true);
-                else if (position == geminiRow) cell.setTextAndValueAndIcon("Gemini", "Google AI", R.drawable.msg_bot, true);
-                else if (position == claudeRow) cell.setTextAndValueAndIcon("Claude", "Anthropic", R.drawable.msg_bot, true);
-                else if (position == chatgptRow) cell.setTextAndValueAndIcon("ChatGPT", "OpenAI", R.drawable.msg_bot, false);
+                if (position == baseClientRow) cell.setTextAndValueAndIcon("exteraless", "GitHub", R.drawable.msg_language, true);
+                else if (position == channelRow) cell.setTextAndValueAndIcon("Канал исходника", "@exteraless", R.drawable.msg_channel, false);
+                else if (position == finegramRow) cell.setTextAndValueAndIcon("Finegram", "Автор: Th3Nekit", R.drawable.msg_info, true);
+                else if (position == telegramRow) cell.setTextAndValueAndIcon("Telegram", "@th3nek1t_projects", R.drawable.msg_channel, true);
+                else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Th3Nekit / Finegram", R.drawable.msg_language, false);
                 cell.setImageLeft(21);
                 cell.setOffsetFromImage(71);
             }}
         }}
-        @Override public boolean isEnabled(RecyclerView.ViewHolder holder) {{ return holder.getItemViewType() == TYPE_TEXT && holder.getAdapterPosition() != finegramRow; }}
+        @Override public boolean isEnabled(RecyclerView.ViewHolder holder) {{
+            return holder.getItemViewType() == TYPE_TEXT && holder.getAdapterPosition() != finegramRow;
+        }}
         @Override public int getItemViewType(int position) {{
             if (position == baseHeaderRow || position == thanksHeaderRow) return TYPE_HEADER;
             if (position == baseDividerRow || position == thanksDividerRow) return TYPE_SHADOW;
