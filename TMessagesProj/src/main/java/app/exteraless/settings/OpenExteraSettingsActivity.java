@@ -55,6 +55,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         super.updateRows();
 
         aboutRow = addRow("about");
+        forkInfoRow = addRow("forkInfo");
+        changelogRow = addRow("changelog");
 
         categoriesHeaderRow = addRow("categoriesHeader");
         generalRow = addRow("general");
@@ -64,15 +66,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         otherRow = addRow("other");
         categoriesDividerRow = addRow();
 
-        linksHeaderRow = addRow("linksHeader");
-        channelRow = addRow("channel");
-        sourceRow = addRow("source");
-        linksDividerRow = addRow();
-
-        designHeaderRow = addRow("designHeader");
-        designerRow = addRow("designer");
-        designStudioRow = addRow("designStudio");
-        designDividerRow = addRow();
+        linksHeaderRow = channelRow = sourceRow = linksDividerRow = -1;
+        designHeaderRow = designerRow = designStudioRow = designDividerRow = -1;
     }
 
     /**
@@ -180,7 +175,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == generalRow) {
+        if (position == forkInfoRow) {
+            presentFragment(new ForkInfoActivity());
+        } else if (position == changelogRow) {
+            ZgChangelog.showWhatsNewDialog(getParentActivity());
+        } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearanceRow) {
             presentFragment(new OpenExteraAppearanceActivity());
@@ -238,7 +237,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 }
                 case TYPE_TEXT: {
                     TextCell cell = (TextCell) holder.itemView;
-                    if (position == generalRow) {
+                    if (position == forkInfoRow) {
+                        cell.setTextAndIcon("Архитектура и сведения", R.drawable.msg_info, true);
+                    } else if (position == changelogRow) {
+                        cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);
+                    } else if (position == generalRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == appearanceRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAppearance), R.drawable.msg_theme, true);
