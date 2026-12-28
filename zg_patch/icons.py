@@ -42,7 +42,7 @@ def apply():
 
         # Keep the complete artwork inside the adaptive-icon safe area.
         # The launcher reveals only the central portion of a 108dp foreground layer.
-        # A small 6% fit correction prevents the outer tips from being clipped without
+        # The Android adaptive-icon safe zone is 66% of the full canvas; fitting here prevents launcher masks from clipping artwork without
         # making the logo look distant or changing its proportions.
         pts = [(256, 2), (256, 509), (2, 256), (509, 256)]
         rs = gs = bs = 0
@@ -51,7 +51,7 @@ def apply():
             rs += r; gs += g; bs += b
         bg_rgb = (rs // 4, gs // 4, bs // 4)
         bg_hex = "#{:02X}{:02X}{:02X}".format(*bg_rgb)
-        fit_size = round(512 * 0.94)
+        fit_size = round(512 * 0.66)
         fitted = raw_im.resize((fit_size, fit_size), Image.LANCZOS)
         safe_im = Image.new("RGB", (512, 512), bg_rgb)
         offset = (512 - fit_size) // 2
