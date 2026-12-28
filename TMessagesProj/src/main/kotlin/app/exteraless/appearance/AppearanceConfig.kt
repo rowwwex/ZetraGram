@@ -743,7 +743,11 @@ object AppearanceConfig {
             }
             configLoaded = true
         }
-        migrateLegacyKeys()
+        try {
+            migrateLegacyKeys()
+        } catch (e: Exception) {
+            FileLog.e(e)
+        }
     }
 
     private fun migrateLegacyKeys() {
