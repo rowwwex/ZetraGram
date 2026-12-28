@@ -58,8 +58,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
         String url = null;
         if (position == baseClientRow) url = "https://github.com/exteraless/exteraless";
         else if (position == exteralessRow) url = "https://github.com/rowwwex/ZetraGram";
-        else if (position == telegramRow) url = "https://t.me/exteraless";
-        else if (position == githubRow) url = "https://github.com";
+        else if (position == telegramRow) url = "https://t.me/th3nek1t_projects";
+        else if (position == githubRow) url = "https://github.com/Th3Nekit/Finegram";
         else if (position == geminiRow) url = "https://google.com";
         else if (position == claudeRow) url = "https://claude.ai";
         else if (position == chatgptRow) url = "https://chatgpt.com";
@@ -87,8 +87,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                 else if (position == exteralessRow) cell.setTextAndValueAndIcon("ZetraGram", "Форк и исходный код", R.drawable.msg_language, true);
                 else if (position == whatsNewRow) cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);
                 else if (position == finegramRow) cell.setTextAndValueAndIcon("Finegram", "Спасибо разработчику Th3Nekit", R.drawable.msg_language, false);
-                else if (position == telegramRow) cell.setTextAndValueAndIcon("exteraless", "Исходный канал", R.drawable.msg_saved, true);
-                else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Исходный код", R.drawable.msg_language, true);
+                else if (position == telegramRow) cell.setTextAndValueAndIcon("Telegram", "@th3nek1t_projects", R.drawable.msg_saved, true);
+                else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Th3Nekit / Finegram", R.drawable.msg_language, true);
                 else if (position == geminiRow) cell.setTextAndValueAndIcon("Gemini", "Google AI", R.drawable.msg_bot, true);
                 else if (position == claudeRow) cell.setTextAndValueAndIcon("Claude", "Anthropic", R.drawable.msg_bot, true);
                 else if (position == chatgptRow) cell.setTextAndValueAndIcon("ChatGPT", "OpenAI", R.drawable.msg_bot, false);
@@ -125,6 +125,9 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                 patch_file(p, lambda s: re.sub(r'actionBar\.setTitle\([^;]+\);', 'actionBar.setTitle("ZetraGram");', s))
             if "OpenExteraSettingsActivity" in fn:
                 def patch_prefs(s):
+                    # The root settings screen is maintained directly in Java.
+                    # Do not inject the old Exteraless categories/links/design block.
+                    return s
                     # 1. Добавляем поля для новой структуры меню и шапки
                     s = s.replace('private int appearanceRow;', 
                                   'private int headerRow;\n    private int updateBannerRow;\n    private int changelogRow;\n    private int moreHeaderRow;\n    private int forkInfoRow;\n    private int forkDividerRow;\n    private int appearanceRow;\n    private int sgThemesRow;\n')
