@@ -74,8 +74,12 @@ public class PeekOnlineHelper {
                 AndroidUtilities.runOnUIThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (error != null || !(response instanceof Vector)) {
-                            showToast(fragment, "Не удалось обновить статус");
+                        if (error != null) {
+                            showToast(fragment, "Нет ответа от Telegram: " + (error.text == null ? "ошибка сети" : error.text));
+                            return;
+                        }
+                        if (!(response instanceof Vector)) {
+                            showToast(fragment, "Telegram не вернул данные статуса");
                             return;
                         }
                         Vector vector = (Vector) response;
@@ -101,8 +105,14 @@ public class PeekOnlineHelper {
     }
 
     public static String formatStatus(int currentAccount, TLRPC.User user) {
-        if (user == null || user.status == null) {
-            return "статус скрыт";
+        if (user == null) {
+            return "пользователь не найден";
+        }
+        if (user.status == null) {
+            return "статус не получен";
+        }
+        if (user.status instanceof TLRPC.TL_userStatusEmpty) {
+            return "скрыто настройками приватности";
         }
         if (user.status instanceof TLRPC.TL_userStatusOnline) {
             return "в сети";
