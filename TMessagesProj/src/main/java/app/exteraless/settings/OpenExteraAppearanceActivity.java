@@ -166,9 +166,17 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
      */
     private final Runnable sectionRadiusRebuild = this::rebuildAll;
 
-    public OpenExteraAppearanceActivity() {
-        super();
-        AppearanceConfig.init();
+    @Override
+    public boolean onFragmentCreate() {
+        boolean created = super.onFragmentCreate();
+        if (created) {
+            try {
+                AppearanceConfig.ensureLoaded();
+            } catch (Throwable error) {
+                org.telegram.messenger.FileLog.e(error);
+            }
+        }
+        return created;
     }
 
     @Override
