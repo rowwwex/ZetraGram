@@ -11,6 +11,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.R;
 import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import android.app.Activity;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.Components.RecyclerListView;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
@@ -39,6 +43,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int pluginsRow;
     private int otherRow;
     private int categoriesDividerRow;
+    private int owedReplyRow;
+    private int owedReplyFooterRow;
 
 
     @Override
@@ -56,6 +62,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         pluginsRow = addRow("plugins");
         otherRow = addRow("other");
         categoriesDividerRow = addRow();
+        owedReplyRow = addRow("owedReply");
+        owedReplyFooterRow = addRow();
 
     }
 
@@ -164,7 +172,12 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == forkInfoRow) {
+        if (position == owedReplyRow) {
+            android.content.SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+            boolean enabled = !prefs.getBoolean("FG_OwedReplyIndicator_v2", true);
+            prefs.edit().putBoolean("FG_OwedReplyIndicator_v2", enabled).apply();
+            if (listAdapter != null) listAdapter.notifyItemChanged(owedReplyRow);
+        } else if (position == forkInfoRow) {
             presentFragment(new ForkInfoActivity());
         } else if (position == changelogRow) {
             ZgChangelog.showWhatsNewDialog(getParentActivity());
@@ -204,6 +217,22 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
             switch (holder.getItemViewType()) {
+                case TYPE_CHECK: {
+                    TextCheckCell cell = (TextCheckCell) holder.itemView;
+                    if (position == owedReplyRow) {
+                        boolean enabled = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).getBoolean("FG_OwedReplyIndicator_v2", true);
+                        cell.setTextAndCheck("Ждут ответа", enabled, false);
+                    }
+                    break;
+                }
+                case TYPE_INFO_PRIVACY: {
+                    TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
+                    if (position == owedReplyFooterRow) {
+                        cell.setText("Функция взята у Finegram • Th3Nekit • @th3nek1t_projects");
+                    }
+                    cell.setBackground(Theme.getThemedDrawable(mContext, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow));
+                    break;
+                }
                 case TYPE_HEADER: {
                     HeaderCell cell = (HeaderCell) holder.itemView;
                     if (position == categoriesHeaderRow) {
@@ -241,7 +270,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            return holder.getItemViewType() == TYPE_TEXT;
+            return holder.getItemViewType() == TYPE_TEXT || holder.getItemViewType() == TYPE_CHECK;
         }
 
         @Override
@@ -250,6 +279,10 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                 return TYPE_ABOUT;
             } else if (position == categoriesHeaderRow) {
                 return TYPE_HEADER;
+            } else if (position == owedReplyRow) {
+                return TYPE_CHECK;
+            } else if (position == owedReplyFooterRow) {
+                return TYPE_INFO_PRIVACY;
             } else if (position == categoriesDividerRow) {
                 // Промежуток между секциями — тень фиксированной высоты. TextInfoPrivacyCell
                 // здесь держал высоту под подпись, которой нет, и оставлял пустое поле.
