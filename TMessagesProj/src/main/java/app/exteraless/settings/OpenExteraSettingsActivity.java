@@ -13,6 +13,7 @@ import org.telegram.messenger.R;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.ActionBar.Theme;
 import android.app.Activity;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.Components.RecyclerListView;
@@ -142,7 +143,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected String getActionBarTitle() {
-        return getString(R.string.OpenExtera);
+        return "ZetraGram";
     }
 
     @Override
