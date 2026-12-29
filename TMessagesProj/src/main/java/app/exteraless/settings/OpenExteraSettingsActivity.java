@@ -19,6 +19,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.Components.RecyclerListView;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
+import app.zetragram.settings.ZetraGramAppearanceActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 
 /**

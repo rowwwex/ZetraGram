@@ -56,6 +56,16 @@ object AppearanceConfig {
     @JvmField
     val zetraShape = addConfig("ZGAppearanceShape", ConfigItem.configTypeInt, 1)
 
+    /** ZetraGram-only section structure: 0 hybrid, 1 cards. */
+    @JvmField
+    val zetraStructure = addConfig("ZGAppearanceStructure", ConfigItem.configTypeInt, 0)
+
+    @JvmStatic
+    fun zetraStructure(): Int {
+        ensureLoaded()
+        return zetraStructure.Int().coerceIn(0, 1)
+    }
+
     /** Spacing between section cards: 6 compact, 12 balanced, 18 comfortable. */
     @JvmField
     val zetraDensity = addConfig("ZGAppearanceDensity", ConfigItem.configTypeInt, 1)
@@ -73,9 +83,11 @@ object AppearanceConfig {
     @JvmStatic
     fun zetraDensitySpacing(): Int {
         ensureLoaded()
+        // setSections() uses this value as the horizontal inset around each card:
+        // compact = larger inset/narrower cards; comfortable = smaller inset/wider cards.
         return when (zetraDensity.Int().coerceIn(0, 2)) {
-            0 -> 6
-            2 -> 18
+            0 -> 18
+            2 -> 6
             else -> 12
         }
     }

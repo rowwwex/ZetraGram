@@ -1,4 +1,4 @@
-package app.exteraless.settings;
+package app.zetragram.settings;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -8,7 +8,6 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -16,7 +15,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -64,7 +62,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     private String structureValue() {
-        return AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS ? "Карточная" : "Гибридная";
+        return AppearanceConfig.zetraStructure() == 1 ? "Карточная" : "Гибридная";
     }
 
     private String shapeValue() {
@@ -115,18 +113,12 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             });
         } else if (position == structureRow) {
             choose("Структура элементов", new String[]{"Гибридная", "Карточная"}, which -> {
-                AppearanceConfig.dividerStyle.setConfigInt(which == 1
-                        ? AppearanceConfig.DIVIDER_SEGMENTS : AppearanceConfig.DIVIDER_LINE);
-                AppearanceConfig.separateHeaders.setConfigBool(true);
-                AppearanceConfig.invalidateDividerStyle();
+                AppearanceConfig.zetraStructure.setConfigInt(which);
                 refreshSections();
             });
         } else if (position == shapeRow) {
             choose("Форма элементов", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
                 AppearanceConfig.zetraShape.setConfigInt(which);
-                AppearanceConfig.squareFab.setConfigBool(which != 2);
-                AppearanceConfig.avatarCorners.setConfigInt(which == 0 ? 20 : AppearanceConfig.AVATAR_CORNERS_MAX);
-                AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 12 : which == 1 ? 20 : 26);
                 refreshSections();
             });
         } else if (position == gradientRow) {
@@ -153,8 +145,9 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
     private void refreshSections() {
         if (listView != null) {
-            listView.setSections(AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()),
-                    AndroidUtilities.dp(AppearanceConfig.sectionRadius()), true);
+            int radius = AppearanceConfig.zetraShape.Int() == 0 ? AndroidUtilities.dp(12)
+                    : AppearanceConfig.zetraShape.Int() == 2 ? AndroidUtilities.dp(26) : AndroidUtilities.dp(20);
+            listView.setSections(AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()), radius, true);
             listView.invalidate();
         }
         if (listAdapter != null) listAdapter.notifyDataSetChanged();

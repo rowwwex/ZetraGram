@@ -165,7 +165,7 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
         // Карточки-секции: штатная геометрия декоратора + радиус из AppearanceConfig.
         // Тень-elevation форсируется в SectionCardRecyclerView.drawBackgroundRect.
         // При sectionRadius == 0 — стоковый плоский вид (карточки визуально отсутствуют).
-        listView.setSections(dp(app.exteraless.appearance.AppearanceConfig.zetraDensitySpacing()), dp(app.exteraless.appearance.AppearanceConfig.sectionRadius()), true);
+        listView.setSections(dp(12), dp(app.exteraless.appearance.AppearanceConfig.sectionRadius()), true);
         setupAdaptiveBackground();
         return fragmentView;
     }
