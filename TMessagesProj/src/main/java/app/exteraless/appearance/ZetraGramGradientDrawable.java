@@ -41,17 +41,13 @@ public final class ZetraGramGradientDrawable extends Drawable {
         }
     }
 
-    private int paletteColor() {
+    private int[] paletteColors() {
         switch (AppearanceConfig.zetraPalette()) {
-            case 1: return Color.rgb(38, 116, 77);
-            case 2: return Color.rgb(35, 139, 151);
-            case 3: return Color.rgb(111, 83, 163);
-            case 4: return Color.rgb(54, 105, 177);
-            // The default ZetraGram system palette stays green in both theme modes;
-            // it must not inherit Telegram's blue link/value accent.
-            default: return Theme.isCurrentThemeDark()
-                    ? Color.rgb(42, 116, 76)
-                    : Color.rgb(43, 139, 83);
+            case 1: return new int[]{0xff28744d, 0xff70a77a, 0xffb5c99a};
+            case 2: return new int[]{0xff238b97, 0xff69b9b1, 0xffb2d8c8};
+            case 3: return new int[]{0xff6f53a3, 0xffa58ac7, 0xffd5bddb};
+            case 4: return new int[]{0xff3669b1, 0xff75a4d5, 0xffb9d1e8};
+            default: return Theme.isCurrentThemeDark() ? new int[]{0xff2a744c, 0xff659b70, 0xffa7bd8c} : new int[]{0xff2b8b53, 0xff83b58a, 0xffc4d6a5};
         }
     }
 
@@ -61,7 +57,8 @@ public final class ZetraGramGradientDrawable extends Drawable {
         Rect bounds = getBounds();
         if (bounds.isEmpty()) return;
 
-        int color = paletteColor();
+        int[] colors = paletteColors();
+        int color = colors[0];
         int topHeight = Math.min(bounds.height(), AndroidUtilities.dp(360));
         int left = bounds.left;
         int top = bounds.top;
@@ -83,13 +80,13 @@ public final class ZetraGramGradientDrawable extends Drawable {
 
         paint.setShader(new RadialGradient(
                 left + width * 0.92f, top + AndroidUtilities.dp(142),
-                width * 0.62f, new int[]{medium, clear},
+                width * 0.62f, new int[]{ColorUtils.setAlphaComponent(colors[1], blobAlpha * alpha / 255), clear},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(left, top, bounds.right, top + topHeight, paint);
 
         paint.setShader(new RadialGradient(
                 left + width * 0.68f, top + AndroidUtilities.dp(258),
-                width * 0.38f, new int[]{medium, clear},
+                width * 0.38f, new int[]{ColorUtils.setAlphaComponent(colors[2], (blobAlpha / 2) * alpha / 255), clear},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(left, top, bounds.right, top + topHeight, paint);
 
