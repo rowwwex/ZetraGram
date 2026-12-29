@@ -44,8 +44,8 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         return labels[AppearanceConfig.zetraPalette()];
     }
     private String densityValue() {
-        int radius = AppearanceConfig.sectionRadius();
-        return radius <= 14 ? "Компактная" : radius >= 26 ? "Свободная" : "Сбалансированная";
+        int density = AppearanceConfig.zetraDensity.Int();
+        return density == 0 ? "Компактная" : density == 2 ? "Свободная" : "Сбалансированная";
     }
     private String structureValue() {
         return AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS ? "Карточная" : "Гибридная";
@@ -88,7 +88,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             });
         } else if (position == densityRow) {
             choose("Плотность", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
-                AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 14 : which == 2 ? 26 : 20);
+                AppearanceConfig.zetraDensity.setConfigInt(which);
                 refreshSections();
             });
         } else if (position == structureRow) {
@@ -127,7 +127,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
     private void refreshSections() {
         if (listView != null) {
-            listView.setSections(org.telegram.messenger.AndroidUtilities.dp(12),
+            listView.setSections(org.telegram.messenger.AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()),
                     org.telegram.messenger.AndroidUtilities.dp(AppearanceConfig.sectionRadius()), true);
             listView.invalidate();
         }
