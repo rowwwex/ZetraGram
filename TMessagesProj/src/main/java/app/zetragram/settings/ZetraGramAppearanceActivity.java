@@ -113,6 +113,8 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             choose("Тема ZetraGram", new String[]{"Органическая", "Матовая", "Минималистичная"}, which -> {
                 AppearanceConfig.zetraTheme.setConfigInt(which);
                 ZetraGramGradientDrawable.invalidateCurrent();
+                org.telegram.messenger.NotificationCenter.getGlobalInstance()
+                        .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
                 refreshSections();
                 refreshPreview();
             });
@@ -173,6 +175,8 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 item.setOnClickListener(v -> {
                     AppearanceConfig.zetraPalette.setConfigInt(index);
                     ZetraGramGradientDrawable.invalidateCurrent();
+                    org.telegram.messenger.NotificationCenter.getGlobalInstance()
+                            .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
                     refreshPreview();
                     if (listAdapter != null) listAdapter.notifyDataSetChanged();
                     paletteDialog.dismiss();
