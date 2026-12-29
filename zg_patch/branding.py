@@ -34,8 +34,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
         projectGithubRow = addRow("projectGithub");
         projectDividerRow = addRow();
         baseHeaderRow = addRow("baseHeader");
-        baseClientRow = addRow("baseClient");
         channelRow = addRow("channel");
+        baseClientRow = addRow("baseClient");
         baseDividerRow = addRow();
         thanksHeaderRow = addRow("thanksHeader");
         finegramRow = addRow("finegram");
@@ -52,8 +52,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
         String url = null;
         if (position == projectChannelRow) url = "https://t.me/ZetraGram";
         else if (position == projectGithubRow) url = "https://github.com/rowwwex/ZetraGram";
-        else if (position == baseClientRow) url = "https://github.com/exteraless/exteraless";
         else if (position == channelRow) url = "https://t.me/exteraless";
+        else if (position == baseClientRow) url = "https://github.com/exteraless/exteraless";
         else if (position == telegramRow) url = "https://t.me/th3nek1t_projects";
         else if (position == githubRow) url = "https://github.com/Th3Nekit/Finegram";
         if (url != null) Browser.openUrl(getParentActivity(), url);
@@ -71,8 +71,8 @@ public class ForkInfoActivity extends BaseNekoSettingsActivity {{
                 TextCell cell = (TextCell) holder.itemView;
                 if (position == projectChannelRow) cell.setTextAndValueAndIcon("Канал ZetraGram", "@ZetraGram", R.drawable.msg_channel, true);
                 else if (position == projectGithubRow) cell.setTextAndValueAndIcon("Исходный код", "GitHub", R.drawable.msg_language, false);
-                else if (position == baseClientRow) cell.setTextAndValueAndIcon("exteraless", "GitHub", R.drawable.msg_language, true);
-                else if (position == channelRow) cell.setTextAndValueAndIcon("Канал исходника", "@exteraless", R.drawable.msg_channel, false);
+                else if (position == channelRow) cell.setTextAndValueAndIcon("Канал исходника", "@exteraless", R.drawable.msg_channel, true);
+                else if (position == baseClientRow) cell.setTextAndValueAndIcon("Исходный код", "GitHub", R.drawable.msg_language, false);
                 else if (position == finegramRow) cell.setTextAndValueAndIcon("Finegram", "Автор: Th3Nekit", R.drawable.msg_info, true);
                 else if (position == telegramRow) cell.setTextAndValueAndIcon("Telegram", "@th3nek1t_projects", R.drawable.msg_channel, true);
                 else if (position == githubRow) cell.setTextAndValueAndIcon("GitHub", "Th3Nekit / Finegram", R.drawable.msg_language, false);
