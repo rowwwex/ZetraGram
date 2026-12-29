@@ -9375,7 +9375,7 @@ public class Theme {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);
             if (compactColor != null) {
-                return compactColor;
+                return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, compactColor);
             }
         }
         if (!ignoreAnimation && animatingColors != null) {
