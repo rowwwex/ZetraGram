@@ -42,7 +42,11 @@ public final class ZetraGramGradientDrawable extends Drawable {
             case 2: return Color.rgb(35, 139, 151);
             case 3: return Color.rgb(111, 83, 163);
             case 4: return Color.rgb(54, 105, 177);
-            default: return Theme.getColor(Theme.key_windowBackgroundWhiteValueText);
+            // The default ZetraGram system palette stays green in both theme modes;
+            // it must not inherit Telegram's blue link/value accent.
+            default: return Theme.isCurrentThemeDark()
+                    ? Color.rgb(42, 116, 76)
+                    : Color.rgb(43, 139, 83);
         }
     }
 
@@ -61,7 +65,7 @@ public final class ZetraGramGradientDrawable extends Drawable {
         canvas.save();
         canvas.clipRect(left, top, bounds.right, top + topHeight);
 
-        int blobAlpha = Theme.isCurrentThemeDark() ? 58 : 38;
+        int blobAlpha = Theme.isCurrentThemeDark() ? 48 : 32;
         int strong = ColorUtils.setAlphaComponent(color, blobAlpha * alpha / 255);
         int medium = ColorUtils.setAlphaComponent(color, (blobAlpha / 2) * alpha / 255);
         int clear = ColorUtils.setAlphaComponent(color, 0);
@@ -75,6 +79,12 @@ public final class ZetraGramGradientDrawable extends Drawable {
         paint.setShader(new RadialGradient(
                 left + width * 0.92f, top + AndroidUtilities.dp(142),
                 width * 0.62f, new int[]{medium, clear},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(left, top, bounds.right, top + topHeight, paint);
+
+        paint.setShader(new RadialGradient(
+                left + width * 0.68f, top + AndroidUtilities.dp(258),
+                width * 0.38f, new int[]{medium, clear},
                 new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(left, top, bounds.right, top + topHeight, paint);
 
