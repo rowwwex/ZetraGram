@@ -64,6 +64,7 @@ import org.telegram.messenger.SecretChatHelper;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.utils.LeakDetector;
+import app.exteraless.appearance.ZetraGramGradientDrawable;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ArticleViewer;
 import org.telegram.ui.Components.Bulletin;
@@ -301,6 +302,11 @@ public abstract class BaseFragment {
 
     private View performCreateViewImpl(Context context) {
         final View view = createView(context);
+        // Central ZetraGram surface for ordinary screens. Screens with their own
+        // background (notably chats, media and profile transitions) keep it intact.
+        if (view != null && !hasOwnBackground && view.getBackground() == null) {
+            view.setBackground(new ZetraGramGradientDrawable());
+        }
 
         final RecyclerListView listViewForGlass = getListViewForSimpleGlass();
         final SectionsScrollView scrollViewForGlass = getScrollViewForSimpleGlass();
