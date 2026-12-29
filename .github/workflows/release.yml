@@ -118,6 +118,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v13.3.1-${{ github.sha }}
-          name: ZetraGram 13.3.1 (Build #${{ github.run_number }})
+          name: ZetraGram 13.3.1 · Build #${{ github.run_number }}
           files: TMessagesProj/build/outputs/apk/release/*.apk
           generate_release_notes: true
