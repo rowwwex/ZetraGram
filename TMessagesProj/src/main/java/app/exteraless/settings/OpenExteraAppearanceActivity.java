@@ -68,7 +68,7 @@ import java.util.List;
  * (NaConfig / NekoConfig). Чисто визуальные настройки, которых в NagramX нет,
  * хранятся в {@link AppearanceConfig} и помечены в отчёте как «только UI».
  */
-public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {\n\n    /** Keeps the legacy Exteraless appearance editor outside the ZetraGram theme system. */
+public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
 
     private static final int TYPE_AVATAR_CORNERS = 100;
     private static final int TYPE_CHAT_LIST = 101;
@@ -170,6 +170,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {\n\n
     public boolean onFragmentCreate() {
         boolean created = super.onFragmentCreate();
         if (created) {
+            app.exteraless.appearance.ZetraGramThemeColors.setLegacyAppearanceActive(true);
             try {
                 AppearanceConfig.ensureLoaded();
             } catch (Throwable error) {
@@ -1344,6 +1345,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {\n\n
 
     @Override
     public void onFragmentDestroy() {
+        app.exteraless.appearance.ZetraGramThemeColors.setLegacyAppearanceActive(false);
         // Отложенная пересборка после слайдера радиуса переживёт закрытие экрана, если её не снять.
         AndroidUtilities.cancelRunOnUIThread(sectionRadiusRebuild);
         super.onFragmentDestroy();
