@@ -16,24 +16,29 @@ import androidx.core.graphics.ColorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
-import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 
 /**
  * Subtle organic ZetraGram gradient, limited to the upper area of the dialogs screen.
  * It is drawn behind the list, never over chat rows or controls.
  */
 public final class ZetraGramGradientDrawable extends Drawable {
-    private static WeakReference<ZetraGramGradientDrawable> current = new WeakReference<>(null);
+    private static final WeakHashMap<ZetraGramGradientDrawable, Boolean> activeDrawables = new WeakHashMap<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int alpha = 255;
 
     public ZetraGramGradientDrawable() {
-        current = new WeakReference<>(this);
+        synchronized (activeDrawables) {
+            activeDrawables.put(this, Boolean.TRUE);
+        }
     }
 
     public static void invalidateCurrent() {
-        ZetraGramGradientDrawable drawable = current.get();
-        if (drawable != null) drawable.invalidateSelf();
+        synchronized (activeDrawables) {
+            for (ZetraGramGradientDrawable drawable : activeDrawables.keySet()) {
+                if (drawable != null) drawable.invalidateSelf();
+            }
+        }
     }
 
     private int paletteColor() {
