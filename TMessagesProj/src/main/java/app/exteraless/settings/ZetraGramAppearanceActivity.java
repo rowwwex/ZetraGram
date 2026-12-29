@@ -170,7 +170,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 cell.setTextAndCheck("Адаптивный органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
             } else if (holder.getItemViewType() == TYPE_INFO_PRIVACY) {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                cell.setText("Мягкие органические пятна появляются в верхней части списка чатов и подстраиваются под выбранную палитру. Градиент можно отключить в любой момент.");
+                cell.setText("Мягкие органические пятна появляются в верхней части основных экранов ZetraGram и подстраиваются под выбранную палитру. Градиент можно отключить в любой момент.");
                 cell.setBackground(Theme.getThemedDrawable(mContext, R.drawable.greydivider_bottom,
                         Theme.key_windowBackgroundGrayShadow));
             }
