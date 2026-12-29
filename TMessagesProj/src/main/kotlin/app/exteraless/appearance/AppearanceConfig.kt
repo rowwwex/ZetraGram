@@ -52,6 +52,10 @@ object AppearanceConfig {
     @JvmField
     val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 0)
 
+    /** Interface shape preset: 0 minimal, 1 mixed, 2 soft. */
+    @JvmField
+    val zetraShape = addConfig("ZGAppearanceShape", ConfigItem.configTypeInt, 1)
+
     /** Spacing between section cards: 6 compact, 12 balanced, 18 comfortable. */
     @JvmField
     val zetraDensity = addConfig("ZGAppearanceDensity", ConfigItem.configTypeInt, 1)
