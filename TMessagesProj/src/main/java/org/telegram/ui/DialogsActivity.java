@@ -9,7 +9,6 @@
 package org.telegram.ui;
 
 import app.exteraless.appearance.AppearanceConfig;
-import app.exteraless.appearance.ZetraGramGradientDrawable;
 import app.exteraless.components.TranslateBeforeSendWrapper;
 import app.exteraless.drawer.DrawerContainer;
 import app.exteraless.drawer.MainMenuHelper;
@@ -4237,7 +4236,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
 
         ContentView contentView = new ContentView(context);
-        contentView.setBackground(new ZetraGramGradientDrawable());
         fragmentView = contentView;
 
         final PointF tmpPoint = new PointF();
