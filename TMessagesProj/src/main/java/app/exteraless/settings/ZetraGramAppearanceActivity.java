@@ -16,18 +16,13 @@ import org.telegram.ui.Cells.TextSettingsCell;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
+import app.exteraless.appearance.AppearanceConfig;
 
 /**
  * Собственные настройки оформления ZetraGram. Отдельный экран: настройки
  * оформления исходного клиента Exteraless остаются нетронутыми.
  */
 public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
-    private static final String PREFS = "zetragram_appearance";
-    private static final String PALETTE = "palette";
-    private static final String DENSITY = "density";
-    private static final String STRUCTURE = "structure";
-    private static final String SHAPE = "shape";
-    private static final String GRADIENT = "adaptive_gradient";
 
     private int headerRow;
     private int paletteRow;
@@ -37,16 +32,21 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private int gradientRow;
     private int footerRow;
 
-    private String defaultValue(String key) {
-        if (DENSITY.equals(key)) return "balanced";
-        if (STRUCTURE.equals(key)) return "hybrid";
-        if (SHAPE.equals(key)) return "mix";
-        return "system";
+    @Override
+    public boolean onFragmentCreate() {
+        AppearanceConfig.init();
+        return super.onFragmentCreate();
     }
 
-    private SharedPreferences prefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+    private String paletteValue() { return "Системная"; }
+    private String densityValue() {
+        int radius = AppearanceConfig.sectionRadius();
+        return radius <= 14 ? "Компактная" : radius >= 26 ? "Свободная" : "Сбалансированная";
     }
+    private String structureValue() {
+        return AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS ? "Карточная" : "Гибридная";
+    }
+    private String shapeValue() { return AppearanceConfig.squareFab() ? "Смешанная" : "Мягкая"; }
 
     @Override
     protected void updateRows() {
@@ -78,47 +78,59 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == paletteRow) {
-            choose(PALETTE, "Палитра", new String[]{"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"},
-                    new String[]{"system", "green", "cyan", "purple", "blue"});
+            new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Палитра")
+                    .setMessage("Сейчас используется системная палитра Telegram. Дополнительные цветовые схемы подключим отдельно, чтобы не подменять системные цвета частично.")
+                    .setPositiveButton("Понятно", null)
+                    .show();
         } else if (position == densityRow) {
-            choose(DENSITY, "Плотность", new String[]{"Компактная", "Сбалансированная", "Свободная"},
-                    new String[]{"compact", "balanced", "comfortable"});
+            choose("Плотность", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
+                AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 14 : which == 2 ? 26 : 20);
+                refreshSections();
+            });
         } else if (position == structureRow) {
-            choose(STRUCTURE, "Структура", new String[]{"Классическая", "Гибридная", "Карточная"},
-                    new String[]{"classic", "hybrid", "cards"});
+            choose("Структура", new String[]{"Гибридная", "Карточная"}, which -> {
+                AppearanceConfig.dividerStyle.setConfigInt(which == 1
+                        ? AppearanceConfig.DIVIDER_SEGMENTS : AppearanceConfig.DIVIDER_LINE);
+                AppearanceConfig.separateHeaders.setConfigBool(true);
+                AppearanceConfig.invalidateDividerStyle();
+                refreshSections();
+            });
         } else if (position == shapeRow) {
-            choose(SHAPE, "Форма интерфейса", new String[]{"Минималистичная", "Смешанная", "Мягкая"},
-                    new String[]{"minimal", "mix", "soft"});
+            choose("Форма интерфейса", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
+                AppearanceConfig.squareFab.setConfigBool(which != 2);
+                AppearanceConfig.avatarCorners.setConfigInt(which == 0 ? 20 : AppearanceConfig.AVATAR_CORNERS_MAX);
+                AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 12 : which == 1 ? 20 : 26);
+                refreshSections();
+            });
         } else if (position == gradientRow) {
-            prefs().edit().putBoolean(GRADIENT, !prefs().getBoolean(GRADIENT, true)).apply();
-            if (listAdapter != null) listAdapter.notifyItemChanged(gradientRow);
+            new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Органический градиент")
+                    .setMessage("Градиент ещё не подключён к фону приложения. Переключатель не сохраняет фиктивное состояние.")
+                    .setPositiveButton("Понятно", null)
+                    .show();
         }
     }
 
-    private void choose(String key, String title, String[] labels, String[] values) {
-        String current = prefs().getString(key, defaultValue(key));
-        int selected = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(current)) {
-                selected = i;
-                break;
-            }
-        }
+    private interface ChoiceCallback { void onSelected(int which); }
+
+    private void choose(String title, String[] labels, ChoiceCallback callback) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(title)
                 .setItems(labels, (dialog, which) -> {
-                    prefs().edit().putString(key, values[which]).apply();
+                    callback.onSelected(which);
                     if (listAdapter != null) listAdapter.notifyDataSetChanged();
                 })
                 .show();
     }
 
-    private String value(String key, String[] values, String[] labels) {
-        String current = prefs().getString(key, defaultValue(key));
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(current)) return labels[i];
+    private void refreshSections() {
+        if (listView != null) {
+            listView.setSections(org.telegram.messenger.AndroidUtilities.dp(12),
+                    org.telegram.messenger.AndroidUtilities.dp(AppearanceConfig.sectionRadius()), true);
+            listView.invalidate();
         }
-        return labels[0];
+        if (listAdapter != null) listAdapter.notifyDataSetChanged();
     }
 
     private class ListAdapter extends BaseListAdapter {
@@ -133,29 +145,20 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             } else if (holder.getItemViewType() == TYPE_TEXT) {
                 TextSettingsCell cell = (TextSettingsCell) holder.itemView;
                 if (position == paletteRow) {
-                    cell.setTextAndValue("Палитра", value(PALETTE,
-                            new String[]{"system", "green", "cyan", "purple", "blue"},
-                            new String[]{"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"}), true);
+                    cell.setTextAndValue("Палитра", paletteValue(), true);
                 } else if (position == densityRow) {
-                    cell.setTextAndValue("Плотность", value(DENSITY,
-                            new String[]{"compact", "balanced", "comfortable"},
-                            new String[]{"Компактная", "Сбалансированная", "Свободная"}), true);
+                    cell.setTextAndValue("Плотность", densityValue(), true);
                 } else if (position == structureRow) {
-                    cell.setTextAndValue("Структура", value(STRUCTURE,
-                            new String[]{"classic", "hybrid", "cards"},
-                            new String[]{"Классическая", "Гибридная", "Карточная"}), true);
+                    cell.setTextAndValue("Структура", structureValue(), true);
                 } else if (position == shapeRow) {
-                    cell.setTextAndValue("Форма интерфейса", value(SHAPE,
-                            new String[]{"minimal", "mix", "soft"},
-                            new String[]{"Минималистичная", "Смешанная", "Мягкая"}), false);
+                    cell.setTextAndValue("Форма интерфейса", shapeValue(), false);
                 }
             } else if (holder.getItemViewType() == TYPE_CHECK) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
-                cell.setTextAndCheck("Адаптивный органический градиент",
-                        prefs().getBoolean(GRADIENT, true), false);
+                cell.setTextAndCheck("Адаптивный органический градиент", false, false);
             } else if (holder.getItemViewType() == TYPE_INFO_PRIVACY) {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                cell.setText("Мягкие цветовые пятна подстраиваются под выбранную палитру. Настройки сохраняются отдельно от Exteraless.");
+                cell.setText("Плотность, структура и форма управляют существующими элементами интерфейса. Системная палитра остаётся без изменений; органический градиент ещё не подключён.");
                 cell.setBackground(Theme.getThemedDrawable(mContext, R.drawable.greydivider_bottom,
                         Theme.key_windowBackgroundGrayShadow));
             }
