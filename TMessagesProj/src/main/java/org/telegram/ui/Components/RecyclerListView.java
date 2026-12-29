@@ -3582,6 +3582,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private int zetraDefaultSectionPadding() {
         return app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
+                || !app.exteraless.appearance.AppearanceConfig.zetraEnabled()
                 ? 12 : app.exteraless.appearance.AppearanceConfig.zetraDensitySpacing();
     }
 
@@ -3789,6 +3790,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                         == app.exteraless.appearance.AppearanceConfig.DIVIDER_SEGMENTS
                         || app.exteraless.appearance.M3ListItems.enabled()
                         || (!app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
+                            && app.exteraless.appearance.AppearanceConfig.zetraEnabled()
                             && app.exteraless.appearance.AppearanceConfig.zetraStructure() == 1));
     }
 

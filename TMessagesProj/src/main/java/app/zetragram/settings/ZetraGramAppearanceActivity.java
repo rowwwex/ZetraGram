@@ -38,6 +38,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private static final int TYPE_OPTION = 101;
 
     private int headerRow;
+    private int enabledRow;
     private int previewRow;
     private int paletteRow;
     private int themeRow;
@@ -80,6 +81,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     protected void updateRows() {
         super.updateRows();
         headerRow = addRow("header");
+        enabledRow = addRow("enabled");
         previewRow = addRow("preview");
         paletteRow = addRow("palette");
         themeRow = addRow("theme");
@@ -107,7 +109,15 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == paletteRow) {
+        if (position == enabledRow) {
+            AppearanceConfig.zetraEnabled.setConfigBool(!AppearanceConfig.zetraEnabled());
+            ZetraGramGradientDrawable.invalidateCurrent();
+            org.telegram.messenger.NotificationCenter.getGlobalInstance()
+                    .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
+            refreshSections();
+            refreshPreview();
+            if (listAdapter != null) listAdapter.notifyDataSetChanged();
+        } else if (position == paletteRow) {
             showPalettePicker();
         } else if (position == themeRow) {
             choose("Тема ZetraGram", new String[]{"Органическая", "Матовая", "Минималистичная"}, which -> {
@@ -264,8 +274,12 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             } else if (type == TYPE_HEADER) {
                 ((HeaderCell) holder.itemView).setText("СИСТЕМА ОФОРМЛЕНИЯ");
             } else if (type == TYPE_CHECK) {
-                ((TextCheckCell) holder.itemView).setTextAndCheck(
-                        "Органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
+                TextCheckCell check = (TextCheckCell) holder.itemView;
+                if (position == enabledRow) {
+                    check.setTextAndCheck("Оформление ZetraGram", AppearanceConfig.zetraEnabled(), false);
+                } else {
+                    check.setTextAndCheck("Органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
+                }
             } else if (type == TYPE_INFO_PRIVACY) {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
                 cell.setText("Мягкие размытые цветовые пятна — фирменный акцент ZetraGram. Они не должны перекрывать содержимое, обои чатов или собственные фоны экранов.");
@@ -287,7 +301,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             if (position == paletteRow || position == themeRow || position == densityRow || position == structureRow || position == shapeRow) {
                 return TYPE_OPTION;
             }
-            if (position == gradientRow) return TYPE_CHECK;
+            if (position == enabledRow || position == gradientRow) return TYPE_CHECK;
             if (position == footerRow) return TYPE_INFO_PRIVACY;
             return TYPE_SHADOW;
         }

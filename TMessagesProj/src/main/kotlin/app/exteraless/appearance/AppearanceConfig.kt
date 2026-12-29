@@ -48,6 +48,16 @@ object AppearanceConfig {
 
     // ---- ZetraGram visual identity ----
 
+    /** Master switch for the complete ZetraGram visual system. */
+    @JvmField
+    val zetraEnabled = addConfig("ZGAppearanceEnabled", ConfigItem.configTypeBool, true)
+
+    @JvmStatic
+    fun zetraEnabled(): Boolean {
+        ensureLoaded()
+        return zetraEnabled.Bool()
+    }
+
     /** Palette for the ZetraGram organic chat-list gradient: system, green, cyan, purple, blue. */
     @JvmField
     val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 0)

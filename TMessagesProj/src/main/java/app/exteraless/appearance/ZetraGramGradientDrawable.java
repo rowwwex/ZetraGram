@@ -46,7 +46,7 @@ public final class ZetraGramGradientDrawable extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        if (!AppearanceConfig.zetraGradientEnabled()) return;
+        if (!AppearanceConfig.zetraEnabled() || !AppearanceConfig.zetraGradientEnabled()) return;
         Rect bounds = getBounds();
         if (bounds.isEmpty()) return;
 

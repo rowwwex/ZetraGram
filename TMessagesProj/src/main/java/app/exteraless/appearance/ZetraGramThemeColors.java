@@ -47,7 +47,7 @@ public final class ZetraGramThemeColors {
     }
 
     public static int resolve(int key, int original) {
-        if (legacyAppearanceActive) return original;
+        if (legacyAppearanceActive || !AppearanceConfig.zetraEnabled()) return original;
 
         final int palette = AppearanceConfig.zetraPalette();
         final int style = AppearanceConfig.zetraTheme();
