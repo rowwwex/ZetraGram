@@ -166,6 +166,7 @@ import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.MenuDrawable;
 import org.telegram.ui.ActionBar.SimpleTextView;
+import app.exteraless.appearance.ZetraGramGradientDrawable;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
@@ -4279,6 +4280,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPage.addView(viewPage.progressView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
 
             viewPage.listView = new DialogsRecyclerView(context, viewPage);
+            // Keep the ZetraGram gradient behind the list itself, not on ContentView:
+            // row cells, search overlays and controls must never be covered by it.
+            if (a == 0 && folderId == 0 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect) {
+                viewPage.listView.setBackground(new ZetraGramGradientDrawable());
+            }
             glassEngine.addScrolledView(viewPage.listView);
             viewPage.scroller = new RecyclerListViewScroller(viewPage.listView);
             viewPage.listView.setAllowStopHeaveOperations(true);

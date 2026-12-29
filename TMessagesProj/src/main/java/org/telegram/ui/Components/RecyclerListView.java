@@ -3769,7 +3769,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private boolean useSegmentedSections() {
         return segmentedSectionsEnabled
                 && sectionsItemDecoration != null
-                && (app.exteraless.appearance.AppearanceConfig.dividerStyle()
+                && (app.exteraless.appearance.AppearanceConfig.zetraStructure() == 1
+                        || app.exteraless.appearance.AppearanceConfig.dividerStyle()
                         == app.exteraless.appearance.AppearanceConfig.DIVIDER_SEGMENTS
                         || app.exteraless.appearance.M3ListItems.enabled());
     }

@@ -148,6 +148,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             int radius = AppearanceConfig.zetraShape.Int() == 0 ? AndroidUtilities.dp(12)
                     : AppearanceConfig.zetraShape.Int() == 2 ? AndroidUtilities.dp(26) : AndroidUtilities.dp(20);
             listView.setSections(AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()), radius, true);
+            listView.invalidateItemDecorations();
             listView.invalidate();
         }
         if (listAdapter != null) listAdapter.notifyDataSetChanged();
