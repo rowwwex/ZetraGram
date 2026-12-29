@@ -52,6 +52,16 @@ object AppearanceConfig {
     @JvmField
     val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 0)
 
+    /** Complete ZetraGram visual theme: 0 organic, 1 matte, 2 minimal. */
+    @JvmField
+    val zetraTheme = addConfig("ZGAppearanceTheme", ConfigItem.configTypeInt, 0)
+
+    @JvmStatic
+    fun zetraTheme(): Int {
+        ensureLoaded()
+        return zetraTheme.Int().coerceIn(0, 2)
+    }
+
     /** Interface shape preset: 0 minimal, 1 mixed, 2 soft. */
     @JvmField
     val zetraShape = addConfig("ZGAppearanceShape", ConfigItem.configTypeInt, 1)

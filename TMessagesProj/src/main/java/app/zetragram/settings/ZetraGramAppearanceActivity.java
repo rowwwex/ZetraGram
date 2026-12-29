@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,6 +40,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private int headerRow;
     private int previewRow;
     private int paletteRow;
+    private int themeRow;
     private int densityRow;
     private int structureRow;
     private int shapeRow;
@@ -54,6 +56,10 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private String paletteValue() {
         String[] labels = {"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"};
         return labels[AppearanceConfig.zetraPalette()];
+    }
+
+    private String themeValue() {
+        return new String[]{"Органическая", "Матовая", "Минималистичная"}[AppearanceConfig.zetraTheme()];
     }
 
     private String densityValue() {
@@ -76,6 +82,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         headerRow = addRow("header");
         previewRow = addRow("preview");
         paletteRow = addRow("palette");
+        themeRow = addRow("theme");
         densityRow = addRow("density");
         structureRow = addRow("structure");
         shapeRow = addRow("shape");
@@ -101,9 +108,12 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == paletteRow) {
-            choose("Палитра", new String[]{"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"}, which -> {
-                AppearanceConfig.zetraPalette.setConfigInt(which);
+            showPalettePicker();
+        } else if (position == themeRow) {
+            choose("Тема ZetraGram", new String[]{"Органическая", "Матовая", "Минималистичная"}, which -> {
+                AppearanceConfig.zetraTheme.setConfigInt(which);
                 ZetraGramGradientDrawable.invalidateCurrent();
+                refreshSections();
                 refreshPreview();
             });
         } else if (position == densityRow) {
@@ -127,6 +137,47 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             if (listAdapter != null) listAdapter.notifyItemChanged(gradientRow);
             refreshPreview();
         }
+    }
+
+    private AlertDialog paletteDialog;
+
+    private void showPalettePicker() {
+        final String[] names = {"System", "Forest", "Aqua", "Plum", "Ocean"};
+        final int[] colors = {0xff438b5b, 0xff28744d, 0xff238b97, 0xff6f53a3, 0xff3669b1};
+        LinearLayout grid = new LinearLayout(getParentActivity());
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        for (int row = 0; row < 3; row++) {
+            LinearLayout line = new LinearLayout(getParentActivity());
+            line.setGravity(Gravity.CENTER);
+            for (int col = 0; col < 2; col++) {
+                final int index = row * 2 + col;
+                if (index >= names.length) break;
+                TextView item = new TextView(getParentActivity());
+                item.setText(names[index] + (AppearanceConfig.zetraPalette() == index ? "  ✓" : ""));
+                item.setTextColor(Color.WHITE);
+                item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                item.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(colors[index]);
+                bg.setCornerRadius(AndroidUtilities.dp(14));
+                item.setBackground(bg);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, AndroidUtilities.dp(58), 1);
+                lp.setMargins(AndroidUtilities.dp(5), AndroidUtilities.dp(5), AndroidUtilities.dp(5), AndroidUtilities.dp(5));
+                line.addView(item, lp);
+                item.setOnClickListener(v -> {
+                    AppearanceConfig.zetraPalette.setConfigInt(index);
+                    ZetraGramGradientDrawable.invalidateCurrent();
+                    refreshPreview();
+                    if (listAdapter != null) listAdapter.notifyDataSetChanged();
+                    paletteDialog.dismiss();
+                });
+            }
+            grid.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(68)));
+        }
+        paletteDialog = new AlertDialog.Builder(getParentActivity()).setTitle("Палитра ZetraGram")
+                .setView(grid).setNegativeButton("Закрыть", null).create();
+        paletteDialog.show();
     }
 
     private interface ChoiceCallback {
@@ -191,7 +242,9 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             } else if (type == TYPE_OPTION) {
                 OptionCell cell = (OptionCell) holder.itemView;
                 if (position == paletteRow) {
-                    cell.setData("Палитра", "Основной цветовой характер", paletteValue());
+                    cell.setData("Палитра", "Сочетание акцентных оттенков", paletteValue());
+                } else if (position == themeRow) {
+                    cell.setData("Тема", "Общий характер оформления", themeValue());
                 } else if (position == densityRow) {
                     cell.setData("Плотность", "Расстояния и ритм интерфейса", densityValue());
                 } else if (position == structureRow) {
@@ -222,7 +275,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         public int getItemViewType(int position) {
             if (position == headerRow) return TYPE_HEADER;
             if (position == previewRow) return TYPE_PREVIEW;
-            if (position == paletteRow || position == densityRow || position == structureRow || position == shapeRow) {
+            if (position == paletteRow || position == themeRow || position == densityRow || position == structureRow || position == shapeRow) {
                 return TYPE_OPTION;
             }
             if (position == gradientRow) return TYPE_CHECK;
@@ -272,7 +325,11 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             int panel = Theme.getColor(Theme.key_windowBackgroundWhite);
             int primary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
             int secondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2);
-            int card = dark ? Color.rgb(36, 39, 38) : Color.rgb(250, 251, 249);
+            int card = AppearanceConfig.zetraTheme() == 1
+                    ? (dark ? Color.rgb(29, 34, 31) : Color.rgb(244, 247, 243))
+                    : AppearanceConfig.zetraTheme() == 2
+                    ? (dark ? Color.rgb(32, 32, 32) : Color.rgb(255, 255, 255))
+                    : (dark ? Color.rgb(36, 39, 38) : Color.rgb(250, 251, 249));
 
             rounded(canvas, l, top, r, bottom, 22 * d, panel);
             canvas.save();

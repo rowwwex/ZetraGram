@@ -70,7 +70,7 @@ public final class ZetraGramGradientDrawable extends Drawable {
         canvas.save();
         canvas.clipRect(left, top, bounds.right, top + topHeight);
 
-        int blobAlpha = Theme.isCurrentThemeDark() ? 48 : 32;
+        int blobAlpha = (Theme.isCurrentThemeDark() ? 48 : 32) + (AppearanceConfig.zetraTheme() == 0 ? 0 : AppearanceConfig.zetraTheme() == 1 ? -10 : -22);
         int strong = ColorUtils.setAlphaComponent(color, blobAlpha * alpha / 255);
         int medium = ColorUtils.setAlphaComponent(color, (blobAlpha / 2) * alpha / 255);
         int clear = ColorUtils.setAlphaComponent(color, 0);
