@@ -9350,7 +9350,7 @@ public class Theme {
             if (provider.isCompactMode()) {
                 final Integer compactColor = getCompactColor(key, provider);
                 if (compactColor != null) {
-                    return compactColor;
+                    return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, compactColor);
                 }
             }
             return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, provider.getColor(key));
@@ -9381,7 +9381,7 @@ public class Theme {
         if (!ignoreAnimation && animatingColors != null) {
             int index = animatingColors.indexOfKey(key);
             if (index >= 0) {
-                return animatingColors.valueAt(index);
+                return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, animatingColors.valueAt(index));
             }
         }
         if (key_divider == key && !resolvingDividerColor && app.exteraless.appearance.AppearanceConfig.dividerHidden()) {
