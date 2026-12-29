@@ -36,6 +36,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int aboutRow;
     private int forkInfoRow;
     private int changelogRow;
+    private int zetraAppearanceRow;
 
     private int categoriesHeaderRow;
     private int generalRow;
@@ -55,6 +56,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         aboutRow = addRow("about");
         forkInfoRow = addRow("forkInfo");
         changelogRow = addRow("changelog");
+        zetraAppearanceRow = addRow("zetraAppearance");
 
         categoriesHeaderRow = addRow("categoriesHeader");
         generalRow = addRow("general");
@@ -182,6 +184,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new ForkInfoActivity());
         } else if (position == changelogRow) {
             ZgChangelog.showWhatsNewDialog(getParentActivity());
+        } else if (position == zetraAppearanceRow) {
+            presentFragment(new ZetraGramAppearanceActivity());
         } else if (position == generalRow) {
             presentFragment(new OpenExteraGeneralActivity());
         } else if (position == appearanceRow) {
@@ -247,6 +251,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndIcon("Архитектура и сведения", R.drawable.msg_info, true);
                     } else if (position == changelogRow) {
                         cell.setTextAndIcon("Что нового?", R.drawable.msg_info, false);
+                    } else if (position == zetraAppearanceRow) {
+                        cell.setTextAndIcon("Оформление ZetraGram", R.drawable.msg_theme, true);
                     } else if (position == generalRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == appearanceRow) {
