@@ -52,6 +52,10 @@ object AppearanceConfig {
     @JvmField
     val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 0)
 
+    /** Spacing between section cards: 6 compact, 12 balanced, 18 comfortable. */
+    @JvmField
+    val zetraDensity = addConfig("ZGAppearanceDensity", ConfigItem.configTypeInt, 1)
+
     /** Organic gradient behind the top of the dialogs list. */
     @JvmField
     val zetraGradientEnabled = addConfig("ZGAppearanceGradient", ConfigItem.configTypeBool, true)
@@ -60,6 +64,16 @@ object AppearanceConfig {
     fun zetraPalette(): Int {
         ensureLoaded()
         return zetraPalette.Int().coerceIn(0, 4)
+    }
+
+    @JvmStatic
+    fun zetraDensitySpacing(): Int {
+        ensureLoaded()
+        return when (zetraDensity.Int().coerceIn(0, 2)) {
+            0 -> 6
+            2 -> 18
+            else -> 12
+        }
     }
 
     @JvmStatic
