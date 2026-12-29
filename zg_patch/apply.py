@@ -8,7 +8,6 @@ import icons
 import fonts
 import branding
 import chats
-import themes
 import changelog
 import peek_online
 
@@ -16,25 +15,22 @@ import peek_online
 def main():
     print("=== ZetraGram Patch Start ===")
 
-    print("[1/7] Applying icons...")
+    print("[1/6] Applying icons...")
     icons.apply()
 
-    print("[2/7] Applying fonts...")
+    print("[2/6] Applying fonts...")
     fonts.apply()
 
-    print("[3/7] Applying branding...")
+    print("[3/6] Applying branding...")
     branding.apply()
 
-    print("[4/7] Applying standalone changelog dialog...")
+    print("[4/6] Applying standalone changelog dialog...")
     changelog.apply()
 
-    print("[5/7] Applying Finegram OwedReply tracker...")
+    print("[5/6] Applying Finegram OwedReply tracker...")
     chats.apply()
 
-    print("[6/7] Applying Telegram themes screen...")
-    themes.apply()
-
-    print("[7/7] Applying privacy-safe online status refresh...")
+    print("[6/6] Applying privacy-safe online status refresh...")
     peek_online.apply()
 
     print("=== ZetraGram Patch Done Successfully ===")
