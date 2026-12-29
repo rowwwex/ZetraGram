@@ -295,6 +295,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
         private int accent() {
             switch (AppearanceConfig.zetraPalette()) {
+                case 1: return Color.rgb(40, 116, 77);
                 case 2: return Color.rgb(35, 139, 151);
                 case 3: return Color.rgb(111, 83, 163);
                 case 4: return Color.rgb(54, 105, 177);
