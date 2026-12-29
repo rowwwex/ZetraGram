@@ -70,6 +70,11 @@ import java.util.List;
  */
 public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
 
+    @Override
+    protected boolean useZetraGramGradientBackground() {
+        return false;
+    }
+
     private static final int TYPE_AVATAR_CORNERS = 100;
     private static final int TYPE_CHAT_LIST = 101;
     private static final int TYPE_FOLDERS = 102;
