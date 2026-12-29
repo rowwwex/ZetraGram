@@ -9353,7 +9353,7 @@ public class Theme {
                     return compactColor;
                 }
             }
-            return provider.getColor(key);
+            return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, provider.getColor(key));
         }
         return getColor(key);
     }
@@ -9387,7 +9387,7 @@ public class Theme {
         if (key_divider == key && !resolvingDividerColor && app.exteraless.appearance.AppearanceConfig.dividerHidden()) {
             return 0x00ffffff;
         }
-        return getColorFromTable(currentColors, key, isDefault);
+        return app.exteraless.appearance.ZetraGramThemeColors.resolve(key, getColorFromTable(currentColors, key, isDefault));
     }
 
     /**
