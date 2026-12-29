@@ -3,7 +3,6 @@ package org.telegram.ui;
 import tw.nekomimi.nekogram.utils.ShareUtil;
 import app.exteraless.debug.EnergyProfiler;
 import app.exteraless.debug.JankProfiler;
-import app.exteraless.appearance.ZetraGramGradientDrawable;
 import app.exteraless.debug.PluginToggleTrace;
 import app.exteraless.settings.OpenExteraSettingsActivity;
 
@@ -326,7 +325,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         };
-        contentView.setBackground(new ZetraGramGradientDrawable());
 
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         leftButtonIsBack = true; // the view may be rebuilt (theme, language): checkUi_menuItems swaps it to QR again

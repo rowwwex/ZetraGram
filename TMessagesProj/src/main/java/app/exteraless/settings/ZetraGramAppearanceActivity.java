@@ -1,31 +1,45 @@
 package app.exteraless.settings;
 
-import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
-import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.RecyclerListView;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 import app.exteraless.appearance.AppearanceConfig;
 import app.exteraless.appearance.ZetraGramGradientDrawable;
 
-/**
- * Собственные настройки оформления ZetraGram. Отдельный экран: настройки
- * оформления исходного клиента Exteraless остаются нетронутыми.
- */
+/** Отдельная панель визуальной системы ZetraGram. Старое оформление Exteraless не затрагивается. */
 public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
+    private static final int TYPE_PREVIEW = 100;
+    private static final int TYPE_OPTION = 101;
+
     private int headerRow;
+    private int previewRow;
     private int paletteRow;
     private int densityRow;
     private int structureRow;
@@ -43,35 +57,32 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         String[] labels = {"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"};
         return labels[AppearanceConfig.zetraPalette()];
     }
+
     private String densityValue() {
-        int density = AppearanceConfig.zetraDensity.Int();
-        return density == 0 ? "Компактная" : density == 2 ? "Свободная" : "Сбалансированная";
+        int value = AppearanceConfig.zetraDensity.Int();
+        return value == 0 ? "Компактная" : value == 2 ? "Свободная" : "Сбалансированная";
     }
+
     private String structureValue() {
         return AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS ? "Карточная" : "Гибридная";
     }
+
     private String shapeValue() {
-        int shape = AppearanceConfig.zetraShape.Int();
-        return shape == 0 ? "Минималистичная" : shape == 2 ? "Мягкая" : "Смешанная";
+        int value = AppearanceConfig.zetraShape.Int();
+        return value == 0 ? "Минималистичная" : value == 2 ? "Мягкая" : "Смешанная";
     }
 
     @Override
     protected void updateRows() {
         super.updateRows();
         headerRow = addRow("header");
+        previewRow = addRow("preview");
         paletteRow = addRow("palette");
         densityRow = addRow("density");
         structureRow = addRow("structure");
         shapeRow = addRow("shape");
         gradientRow = addRow("gradient");
         footerRow = addRow();
-    }
-
-    @Override
-    public View createView(Context context) {
-        View view = super.createView(context);
-        view.setBackground(new ZetraGramGradientDrawable());
-        return view;
     }
 
     @Override
@@ -95,14 +106,15 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             choose("Палитра", new String[]{"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"}, which -> {
                 AppearanceConfig.zetraPalette.setConfigInt(which);
                 ZetraGramGradientDrawable.invalidateCurrent();
+                refreshPreview();
             });
         } else if (position == densityRow) {
-            choose("Плотность", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
+            choose("Плотность интерфейса", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
                 AppearanceConfig.zetraDensity.setConfigInt(which);
                 refreshSections();
             });
         } else if (position == structureRow) {
-            choose("Структура", new String[]{"Гибридная", "Карточная"}, which -> {
+            choose("Структура элементов", new String[]{"Гибридная", "Карточная"}, which -> {
                 AppearanceConfig.dividerStyle.setConfigInt(which == 1
                         ? AppearanceConfig.DIVIDER_SEGMENTS : AppearanceConfig.DIVIDER_LINE);
                 AppearanceConfig.separateHeaders.setConfigBool(true);
@@ -110,7 +122,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 refreshSections();
             });
         } else if (position == shapeRow) {
-            choose("Форма интерфейса", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
+            choose("Форма элементов", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
                 AppearanceConfig.zetraShape.setConfigInt(which);
                 AppearanceConfig.squareFab.setConfigBool(which != 2);
                 AppearanceConfig.avatarCorners.setConfigInt(which == 0 ? 20 : AppearanceConfig.AVATAR_CORNERS_MAX);
@@ -121,10 +133,13 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             AppearanceConfig.zetraGradientEnabled.setConfigBool(!AppearanceConfig.zetraGradientEnabled());
             ZetraGramGradientDrawable.invalidateCurrent();
             if (listAdapter != null) listAdapter.notifyItemChanged(gradientRow);
+            refreshPreview();
         }
     }
 
-    private interface ChoiceCallback { void onSelected(int which); }
+    private interface ChoiceCallback {
+        void onSelected(int which);
+    }
 
     private void choose(String title, String[] labels, ChoiceCallback callback) {
         new AlertDialog.Builder(getParentActivity())
@@ -138,11 +153,18 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
 
     private void refreshSections() {
         if (listView != null) {
-            listView.setSections(org.telegram.messenger.AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()),
-                    org.telegram.messenger.AndroidUtilities.dp(AppearanceConfig.sectionRadius()), true);
+            listView.setSections(AndroidUtilities.dp(AppearanceConfig.zetraDensitySpacing()),
+                    AndroidUtilities.dp(AppearanceConfig.sectionRadius()), true);
             listView.invalidate();
         }
         if (listAdapter != null) listAdapter.notifyDataSetChanged();
+    }
+
+    private void refreshPreview() {
+        if (listView != null) {
+            RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(previewRow);
+            if (holder != null) holder.itemView.invalidate();
+        }
     }
 
     private class ListAdapter extends BaseListAdapter {
@@ -151,26 +173,46 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         }
 
         @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            if (viewType == TYPE_PREVIEW) {
+                PreviewCell cell = new PreviewCell(mContext);
+                cell.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(218)));
+                cell.setTag(RecyclerListView.TAG_NOT_SECTION);
+                return new RecyclerListView.Holder(cell);
+            } else if (viewType == TYPE_OPTION) {
+                OptionCell cell = new OptionCell(mContext);
+                cell.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(72)));
+                return new RecyclerListView.Holder(cell);
+            }
+            return super.onCreateViewHolder(parent, viewType);
+        }
+
+        @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
-            if (holder.getItemViewType() == TYPE_HEADER) {
-                ((HeaderCell) holder.itemView).setText("Настрой внешний вид ZetraGram");
-            } else if (holder.getItemViewType() == TYPE_SETTINGS) {
-                TextSettingsCell cell = (TextSettingsCell) holder.itemView;
+            int type = holder.getItemViewType();
+            if (type == TYPE_PREVIEW) {
+                holder.itemView.invalidate();
+            } else if (type == TYPE_OPTION) {
+                OptionCell cell = (OptionCell) holder.itemView;
                 if (position == paletteRow) {
-                    cell.setTextAndValue("Палитра", paletteValue(), true);
+                    cell.setData("Палитра", "Основной цветовой характер", paletteValue());
                 } else if (position == densityRow) {
-                    cell.setTextAndValue("Плотность", densityValue(), true);
+                    cell.setData("Плотность", "Расстояния и ритм интерфейса", densityValue());
                 } else if (position == structureRow) {
-                    cell.setTextAndValue("Структура", structureValue(), true);
+                    cell.setData("Структура", "Разделители и группировка блоков", structureValue());
                 } else if (position == shapeRow) {
-                    cell.setTextAndValue("Форма интерфейса", shapeValue(), false);
+                    cell.setData("Форма элементов", "Радиусы карточек, кнопок и аватаров", shapeValue());
                 }
-            } else if (holder.getItemViewType() == TYPE_CHECK) {
-                TextCheckCell cell = (TextCheckCell) holder.itemView;
-                cell.setTextAndCheck("Адаптивный органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
-            } else if (holder.getItemViewType() == TYPE_INFO_PRIVACY) {
+            } else if (type == TYPE_HEADER) {
+                ((HeaderCell) holder.itemView).setText("СИСТЕМА ОФОРМЛЕНИЯ");
+            } else if (type == TYPE_CHECK) {
+                ((TextCheckCell) holder.itemView).setTextAndCheck(
+                        "Органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
+            } else if (type == TYPE_INFO_PRIVACY) {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                cell.setText("Мягкие органические пятна появляются в верхней части основных экранов ZetraGram и подстраиваются под выбранную палитру. Градиент можно отключить в любой момент.");
+                cell.setText("Мягкие размытые цветовые пятна — фирменный акцент ZetraGram. Они не должны перекрывать содержимое, обои чатов или собственные фоны экранов.");
                 cell.setBackground(Theme.getThemedDrawable(mContext, R.drawable.greydivider_bottom,
                         Theme.key_windowBackgroundGrayShadow));
             }
@@ -179,15 +221,168 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
-            return type == TYPE_SETTINGS || type == TYPE_CHECK;
+            return type == TYPE_OPTION || type == TYPE_CHECK;
         }
 
         @Override
         public int getItemViewType(int position) {
             if (position == headerRow) return TYPE_HEADER;
+            if (position == previewRow) return TYPE_PREVIEW;
+            if (position == paletteRow || position == densityRow || position == structureRow || position == shapeRow) {
+                return TYPE_OPTION;
+            }
             if (position == gradientRow) return TYPE_CHECK;
             if (position == footerRow) return TYPE_INFO_PRIVACY;
-            return TYPE_SETTINGS;
+            return TYPE_SHADOW;
+        }
+    }
+
+    /** Компактная живая карточка-превью вместо набора голых технических переключателей. */
+    private static class PreviewCell extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+
+        PreviewCell(Context context) {
+            super(context);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        private int accent() {
+            switch (AppearanceConfig.zetraPalette()) {
+                case 2: return Color.rgb(35, 139, 151);
+                case 3: return Color.rgb(111, 83, 163);
+                case 4: return Color.rgb(54, 105, 177);
+                default: return Theme.isCurrentThemeDark()
+                        ? Color.rgb(65, 145, 98) : Color.rgb(43, 139, 83);
+            }
+        }
+
+        private void rounded(Canvas canvas, float left, float top, float right, float bottom, float radius, int color) {
+            paint.setShader(null);
+            paint.setColor(color);
+            canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float d = getResources().getDisplayMetrics().density;
+            float w = getWidth();
+            float h = getHeight();
+            float l = 16 * d;
+            float r = w - 16 * d;
+            float top = 7 * d;
+            float bottom = h - 7 * d;
+            boolean dark = Theme.isCurrentThemeDark();
+            int accent = accent();
+            int panel = Theme.getColor(Theme.key_windowBackgroundWhite);
+            int primary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+            int secondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2);
+            int card = dark ? Color.rgb(36, 39, 38) : Color.rgb(250, 251, 249);
+
+            rounded(canvas, l, top, r, bottom, 22 * d, panel);
+            canvas.save();
+            clip.reset();
+            clip.addRoundRect(l, top, r, bottom, 22 * d, 22 * d, Path.Direction.CW);
+            canvas.clipPath(clip);
+
+            if (AppearanceConfig.zetraGradientEnabled()) {
+                paint.setShader(new RadialGradient(l + (r-l)*0.20f, top + 20*d, 145*d,
+                        new int[]{(accent & 0x00ffffff) | 0x35000000, Color.TRANSPARENT},
+                        null, Shader.TileMode.CLAMP));
+                canvas.drawRect(l, top, r, top + 115*d, paint);
+                paint.setShader(new RadialGradient(r - 8*d, top + 72*d, 110*d,
+                        new int[]{(accent & 0x00ffffff) | 0x22000000, Color.TRANSPARENT},
+                        null, Shader.TileMode.CLAMP));
+                canvas.drawRect(l, top, r, top + 145*d, paint);
+                paint.setShader(null);
+            }
+
+            paint.setColor(primary);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            paint.setTextSize(17*d);
+            canvas.drawText("ZetraGram", l + 18*d, top + 31*d, paint);
+            paint.setColor(secondary);
+            paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            paint.setTextSize(11*d);
+            canvas.drawText("ЕДИНАЯ ВИЗУАЛЬНАЯ СИСТЕМА", l + 18*d, top + 49*d, paint);
+
+            float cardTop = top + 67*d;
+            rounded(canvas, l + 12*d, cardTop, r - 12*d, bottom - 12*d, 15*d, card);
+            paint.setColor(accent);
+            canvas.drawCircle(l + 34*d, cardTop + 29*d, 13*d, paint);
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(10*d);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            canvas.drawText("Z", l + 30.5f*d, cardTop + 32.5f*d, paint);
+
+            rounded(canvas, l + 56*d, cardTop + 16*d, l + 154*d, cardTop + 21*d, 3*d,
+                    dark ? 0xffd5d9d6 : 0xff49534c);
+            rounded(canvas, l + 56*d, cardTop + 27*d, l + 210*d, cardTop + 31*d, 2*d,
+                    dark ? 0xff626a65 : 0xffc7cec9);
+
+            float secondTop = cardTop + 57*d;
+            paint.setColor(accent);
+            paint.setAlpha(220);
+            canvas.drawCircle(l + 34*d, secondTop + 1*d, 13*d, paint);
+            paint.setAlpha(255);
+            rounded(canvas, l + 56*d, secondTop - 8*d, l + 175*d, secondTop - 3*d, 3*d,
+                    dark ? 0xffd5d9d6 : 0xff49534c);
+            rounded(canvas, l + 56*d, secondTop + 3*d, l + 245*d, secondTop + 7*d, 2*d,
+                    dark ? 0xff626a65 : 0xffc7cec9);
+
+            canvas.restore();
+        }
+    }
+
+    private static class OptionCell extends FrameLayout {
+        private final TextView title;
+        private final TextView description;
+        private final TextView value;
+        private final TextView arrow;
+
+        OptionCell(Context context) {
+            super(context);
+            setBackgroundColor(Color.TRANSPARENT);
+            title = new TextView(context);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            LayoutParams titleLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+            titleLp.leftMargin = AndroidUtilities.dp(20);
+            titleLp.topMargin = AndroidUtilities.dp(13);
+            addView(title, titleLp);
+
+            description = new TextView(context);
+            description.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            description.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            LayoutParams descLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+            descLp.leftMargin = AndroidUtilities.dp(20);
+            descLp.topMargin = AndroidUtilities.dp(38);
+            addView(description, descLp);
+
+            value = new TextView(context);
+            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            value.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
+            value.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            LayoutParams valueLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            valueLp.rightMargin = AndroidUtilities.dp(34);
+            addView(value, valueLp);
+
+            arrow = new TextView(context);
+            arrow.setText("›");
+            arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            arrow.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            arrow.setGravity(Gravity.CENTER);
+            LayoutParams arrowLp = new LayoutParams(AndroidUtilities.dp(24), LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            arrowLp.rightMargin = AndroidUtilities.dp(8);
+            addView(arrow, arrowLp);
+        }
+
+        void setData(String titleText, String descriptionText, String valueText) {
+            title.setText(titleText);
+            description.setText(descriptionText);
+            value.setText(valueText);
         }
     }
 }

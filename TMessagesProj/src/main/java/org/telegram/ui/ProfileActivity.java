@@ -182,7 +182,6 @@ import org.telegram.tgnet.tl.TL_fragment;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_stories;
-import app.exteraless.appearance.ZetraGramGradientDrawable;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarLayout;
 import org.telegram.ui.ActionBar.ActionBarMenu;
@@ -6250,8 +6249,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         setupHeaderGlass();
         createMiniPlayer(context);
 
-        // Profile keeps its own avatar/cover rendering; the ZetraGram surface sits underneath it.
-        fragmentView.setBackground(new ZetraGramGradientDrawable());
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
         return fragmentView;
     }
@@ -11038,11 +11035,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 profileTransitionInProgress = false;
                 previousTransitionFragment = null;
                 previousTransitionMainFragment = null;
-                // The opening animation temporarily clears the root to reveal the previous
-                // chat header. Restore the shared surface once that transition has completed.
-                if (isOpen && fragmentView != null) {
-                    fragmentView.setBackground(new ZetraGramGradientDrawable());
-                }
                 fragmentView.invalidate();
             }
         });
