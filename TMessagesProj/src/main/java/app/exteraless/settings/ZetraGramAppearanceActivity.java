@@ -50,7 +50,10 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private String structureValue() {
         return AppearanceConfig.dividerStyle() == AppearanceConfig.DIVIDER_SEGMENTS ? "Карточная" : "Гибридная";
     }
-    private String shapeValue() { return AppearanceConfig.squareFab() ? "Смешанная" : "Мягкая"; }
+    private String shapeValue() {
+        int shape = AppearanceConfig.zetraShape.Int();
+        return shape == 0 ? "Минималистичная" : shape == 2 ? "Мягкая" : "Смешанная";
+    }
 
     @Override
     protected void updateRows() {
@@ -101,6 +104,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             });
         } else if (position == shapeRow) {
             choose("Форма интерфейса", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
+                AppearanceConfig.zetraShape.setConfigInt(which);
                 AppearanceConfig.squareFab.setConfigBool(which != 2);
                 AppearanceConfig.avatarCorners.setConfigInt(which == 0 ? 20 : AppearanceConfig.AVATAR_CORNERS_MAX);
                 AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 12 : which == 1 ? 20 : 26);
