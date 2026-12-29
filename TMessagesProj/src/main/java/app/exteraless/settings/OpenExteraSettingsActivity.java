@@ -56,11 +56,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         aboutRow = addRow("about");
         forkInfoRow = addRow("forkInfo");
         changelogRow = addRow("changelog");
-        zetraAppearanceRow = addRow("zetraAppearance");
 
         categoriesHeaderRow = addRow("categoriesHeader");
         generalRow = addRow("general");
         appearanceRow = addRow("appearance");
+        zetraAppearanceRow = addRow("zetraAppearance");
         chatsRow = addRow("chats");
         pluginsRow = addRow("plugins");
         otherRow = addRow("other");
