@@ -68,6 +68,13 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     @Override
+    public View createView(Context context) {
+        View view = super.createView(context);
+        view.setBackground(new ZetraGramGradientDrawable());
+        return view;
+    }
+
+    @Override
     protected String getActionBarTitle() {
         return "Оформление ZetraGram";
     }
@@ -147,7 +154,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
             if (holder.getItemViewType() == TYPE_HEADER) {
                 ((HeaderCell) holder.itemView).setText("Настрой внешний вид ZetraGram");
-            } else if (holder.getItemViewType() == TYPE_TEXT) {
+            } else if (holder.getItemViewType() == TYPE_SETTINGS) {
                 TextSettingsCell cell = (TextSettingsCell) holder.itemView;
                 if (position == paletteRow) {
                     cell.setTextAndValue("Палитра", paletteValue(), true);
@@ -172,7 +179,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
-            return type == TYPE_TEXT || type == TYPE_CHECK;
+            return type == TYPE_SETTINGS || type == TYPE_CHECK;
         }
 
         @Override
@@ -180,7 +187,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             if (position == headerRow) return TYPE_HEADER;
             if (position == gradientRow) return TYPE_CHECK;
             if (position == footerRow) return TYPE_INFO_PRIVACY;
-            return TYPE_TEXT;
+            return TYPE_SETTINGS;
         }
     }
 }
