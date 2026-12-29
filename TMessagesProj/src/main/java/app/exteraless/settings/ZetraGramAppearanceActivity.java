@@ -37,6 +37,13 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private int gradientRow;
     private int footerRow;
 
+    private String defaultValue(String key) {
+        if (DENSITY.equals(key)) return "balanced";
+        if (STRUCTURE.equals(key)) return "hybrid";
+        if (SHAPE.equals(key)) return "mix";
+        return "system";
+    }
+
     private SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
     }
@@ -89,7 +96,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     private void choose(String key, String title, String[] labels, String[] values) {
-        String current = prefs().getString(key, values[0]);
+        String current = prefs().getString(key, defaultValue(key));
         int selected = 0;
         for (int i = 0; i < values.length; i++) {
             if (values[i].equals(current)) {
@@ -107,7 +114,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     private String value(String key, String[] values, String[] labels) {
-        String current = prefs().getString(key, values[0]);
+        String current = prefs().getString(key, defaultValue(key));
         for (int i = 0; i < values.length; i++) {
             if (values[i].equals(current)) return labels[i];
         }
