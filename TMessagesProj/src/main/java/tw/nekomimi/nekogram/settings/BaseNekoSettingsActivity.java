@@ -73,6 +73,7 @@ import tw.nekomimi.nekogram.helpers.SettingsSearchResult;
 import tw.nekomimi.nekogram.ui.cells.AccountCell;
 import tw.nekomimi.nekogram.ui.cells.EmojiSetCell;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
+import app.exteraless.appearance.ZetraGramGradientDrawable;
 
 public abstract class BaseNekoSettingsActivity extends BaseFragment {
 
@@ -115,10 +116,18 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
         return true;
     }
 
+    protected boolean useZetraGramGradientBackground() {
+        return true;
+    }
+
     @Override
     public View createView(Context context) {
         fragmentView = new BlurContentView(context);
-        fragmentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        if (useZetraGramGradientBackground()) {
+            fragmentView.setBackground(new ZetraGramGradientDrawable());
+        } else {
+            fragmentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        }
         SizeNotifierFrameLayout frameLayout = (SizeNotifierFrameLayout) fragmentView;
 
         if (needActionBarBlur()) {
