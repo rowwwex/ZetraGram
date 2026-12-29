@@ -3569,11 +3569,27 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
      * «Радиус секций» действовал на всех экранах, а не только на наших. Значение по
      * умолчанию (20 dp) повторяет exteraGram, 0 даёт стоковые острые углы.
      */
+    private int zetraDefaultSectionRadius() {
+        if (app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()) {
+            return app.exteraless.appearance.AppearanceConfig.sectionRadius();
+        }
+        switch (app.exteraless.appearance.AppearanceConfig.zetraShape.Int()) {
+            case 0: return 12;
+            case 2: return 26;
+            default: return 20;
+        }
+    }
+
+    private int zetraDefaultSectionPadding() {
+        return app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
+                ? 12 : app.exteraless.appearance.AppearanceConfig.zetraDensitySpacing();
+    }
+
     public void setSections() {
-        setSections(dp(12), dp(app.exteraless.appearance.AppearanceConfig.sectionRadius()), false);
+        setSections(dp(zetraDefaultSectionPadding()), dp(zetraDefaultSectionRadius()), false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(app.exteraless.appearance.AppearanceConfig.sectionRadius()), topPadding);
+        setSections(dp(zetraDefaultSectionPadding()), dp(zetraDefaultSectionRadius()), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         final Utilities.CallbackReturn<View, Boolean> isSectionView =
@@ -3769,10 +3785,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private boolean useSegmentedSections() {
         return segmentedSectionsEnabled
                 && sectionsItemDecoration != null
-                && (app.exteraless.appearance.AppearanceConfig.zetraStructure() == 1
-                        || app.exteraless.appearance.AppearanceConfig.dividerStyle()
+                && (app.exteraless.appearance.AppearanceConfig.dividerStyle()
                         == app.exteraless.appearance.AppearanceConfig.DIVIDER_SEGMENTS
-                        || app.exteraless.appearance.M3ListItems.enabled());
+                        || app.exteraless.appearance.M3ListItems.enabled()
+                        || (!app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
+                            && app.exteraless.appearance.AppearanceConfig.zetraStructure() == 1));
     }
 
     /** Внутренний угол сегмента: у exteraGram min(радиус секции, 4dp). */

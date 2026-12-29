@@ -68,7 +68,7 @@ import java.util.List;
  * (NaConfig / NekoConfig). Чисто визуальные настройки, которых в NagramX нет,
  * хранятся в {@link AppearanceConfig} и помечены в отчёте как «только UI».
  */
-public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
+public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {\n\n    /** Keeps the legacy Exteraless appearance editor outside the ZetraGram theme system. */
 
     private static final int TYPE_AVATAR_CORNERS = 100;
     private static final int TYPE_CHAT_LIST = 101;

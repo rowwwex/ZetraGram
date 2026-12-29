@@ -2,32 +2,57 @@ package app.exteraless.appearance;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/** ZetraGram color roles for ordinary app surfaces and controls. */
+/**
+ * Shared ZetraGram color roles for ordinary app surfaces and controls.
+ * Dialog surfaces and dedicated media/wallpaper colors are intentionally left untouched.
+ */
 public final class ZetraGramThemeColors {
     private ZetraGramThemeColors() {}
 
+    private static volatile boolean legacyAppearanceActive;
+
+    public static void setLegacyAppearanceActive(boolean active) {
+        legacyAppearanceActive = active;
+    }
+
+    public static boolean isLegacyAppearanceActive() {
+        return legacyAppearanceActive;
+    }
+
+    private static final int[][] PALETTES = {
+            {0xff2b8b53, 0xff83b58a, 0xffc4d6a5},
+            {0xff28744d, 0xff70a77a, 0xffb5c99a},
+            {0xff238b97, 0xff69b9b1, 0xffb2d8c8},
+            {0xff6f53a3, 0xffa58ac7, 0xffd5bddb},
+            {0xff3669b1, 0xff75a4d5, 0xffb9d1e8}
+    };
+
+    public static int paletteColor(int palette, int shade) {
+        return PALETTES[Math.max(0, Math.min(PALETTES.length - 1, palette))]
+                [Math.max(0, Math.min(2, shade))];
+    }
+
     public static int resolve(int key, int original) {
+        if (legacyAppearanceActive) return original;
+
         final int palette = AppearanceConfig.zetraPalette();
         final int theme = AppearanceConfig.zetraTheme();
         final boolean dark = Theme.isCurrentThemeDark();
-        final int accent;
-        switch (palette) {
-            case 1: accent = 0xff28744d; break;
-            case 2: accent = 0xff238b97; break;
-            case 3: accent = 0xff6f53a3; break;
-            case 4: accent = 0xff3669b1; break;
-            default: accent = dark ? 0xff2a744c : 0xff2b8b53; break;
-        }
-        if (key == Theme.key_windowBackgroundWhite || key == Theme.key_dialogBackground || key == Theme.key_actionBarDefault) {
+        final int accent = paletteColor(palette, 0);
+
+        // Ordinary app surfaces. Dialog backgrounds are deliberately not overridden.
+        if (key == Theme.key_windowBackgroundWhite) {
             if (theme == 0) return dark ? 0xff1b2420 : 0xfff7faf6;
             if (theme == 1) return dark ? 0xff202522 : 0xfff0f2ef;
             return dark ? 0xff191919 : 0xfffafafa;
         }
-        if (key == Theme.key_windowBackgroundGray || key == Theme.key_dialogBackgroundGray) {
+        if (key == Theme.key_windowBackgroundGray) {
             if (theme == 0) return dark ? 0xff151d19 : 0xffedf2ed;
             if (theme == 1) return dark ? 0xff191e1b : 0xffe8ebe7;
             return dark ? 0xff121212 : 0xfff2f2f2;
         }
+
+        // Accent roles used by ordinary controls, links and selected states.
         if (key == Theme.key_windowBackgroundWhiteBlueText
                 || key == Theme.key_windowBackgroundWhiteBlueText2
                 || key == Theme.key_windowBackgroundWhiteBlueText3

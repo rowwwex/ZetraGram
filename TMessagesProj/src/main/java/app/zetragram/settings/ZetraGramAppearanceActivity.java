@@ -142,8 +142,14 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private AlertDialog paletteDialog;
 
     private void showPalettePicker() {
-        final String[] names = {"System", "Forest", "Aqua", "Plum", "Ocean"};
-        final int[][] colors = {{0xff2b8b53,0xff83b58a,0xffc4d6a5},{0xff28744d,0xff70a77a,0xffb5c99a},{0xff238b97,0xff69b9b1,0xffb2d8c8},{0xff6f53a3,0xffa58ac7,0xffd5bddb},{0xff3669b1,0xff75a4d5,0xffb9d1e8}};
+        final String[] names = {"Системная", "Лесная", "Бирюзовая", "Сливовая", "Океан"};
+        final int[][] colors = {
+                {0xff2b8b53, 0xff83b58a, 0xffc4d6a5},
+                {0xff28744d, 0xff70a77a, 0xffb5c99a},
+                {0xff238b97, 0xff69b9b1, 0xffb2d8c8},
+                {0xff6f53a3, 0xffa58ac7, 0xffd5bddb},
+                {0xff3669b1, 0xff75a4d5, 0xffb9d1e8}
+        };
         LinearLayout grid = new LinearLayout(getParentActivity());
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
