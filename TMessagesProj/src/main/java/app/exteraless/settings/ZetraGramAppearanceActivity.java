@@ -17,6 +17,7 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 import app.exteraless.appearance.AppearanceConfig;
+import app.exteraless.appearance.ZetraGramGradientDrawable;
 
 /**
  * Собственные настройки оформления ZetraGram. Отдельный экран: настройки
@@ -38,7 +39,10 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         return super.onFragmentCreate();
     }
 
-    private String paletteValue() { return "Системная"; }
+    private String paletteValue() {
+        String[] labels = {"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"};
+        return labels[AppearanceConfig.zetraPalette()];
+    }
     private String densityValue() {
         int radius = AppearanceConfig.sectionRadius();
         return radius <= 14 ? "Компактная" : radius >= 26 ? "Свободная" : "Сбалансированная";
@@ -78,11 +82,10 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == paletteRow) {
-            new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Палитра")
-                    .setMessage("Сейчас используется системная палитра Telegram. Дополнительные цветовые схемы подключим отдельно, чтобы не подменять системные цвета частично.")
-                    .setPositiveButton("Понятно", null)
-                    .show();
+            choose("Палитра", new String[]{"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"}, which -> {
+                AppearanceConfig.zetraPalette.setConfigInt(which);
+                ZetraGramGradientDrawable.invalidateCurrent();
+            });
         } else if (position == densityRow) {
             choose("Плотность", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
                 AppearanceConfig.sectionRadius.setConfigInt(which == 0 ? 14 : which == 2 ? 26 : 20);
@@ -104,11 +107,9 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 refreshSections();
             });
         } else if (position == gradientRow) {
-            new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Органический градиент")
-                    .setMessage("Градиент ещё не подключён к фону приложения. Переключатель не сохраняет фиктивное состояние.")
-                    .setPositiveButton("Понятно", null)
-                    .show();
+            AppearanceConfig.zetraGradientEnabled.setConfigBool(!AppearanceConfig.zetraGradientEnabled());
+            ZetraGramGradientDrawable.invalidateCurrent();
+            if (listAdapter != null) listAdapter.notifyItemChanged(gradientRow);
         }
     }
 
@@ -155,10 +156,10 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 }
             } else if (holder.getItemViewType() == TYPE_CHECK) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
-                cell.setTextAndCheck("Адаптивный органический градиент", false, false);
+                cell.setTextAndCheck("Адаптивный органический градиент", AppearanceConfig.zetraGradientEnabled(), false);
             } else if (holder.getItemViewType() == TYPE_INFO_PRIVACY) {
                 TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                cell.setText("Плотность, структура и форма управляют существующими элементами интерфейса. Системная палитра остаётся без изменений; органический градиент ещё не подключён.");
+                cell.setText("Мягкие органические пятна появляются в верхней части списка чатов и подстраиваются под выбранную палитру. Градиент можно отключить в любой момент.");
                 cell.setBackground(Theme.getThemedDrawable(mContext, R.drawable.greydivider_bottom,
                         Theme.key_windowBackgroundGrayShadow));
             }
