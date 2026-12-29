@@ -46,6 +46,28 @@ object AppearanceConfig {
     @JvmStatic
     fun getPreferences(): SharedPreferences = NekoConfig.getPreferences()
 
+    // ---- ZetraGram visual identity ----
+
+    /** Palette for the ZetraGram organic chat-list gradient: system, green, cyan, purple, blue. */
+    @JvmField
+    val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 0)
+
+    /** Organic gradient behind the top of the dialogs list. */
+    @JvmField
+    val zetraGradientEnabled = addConfig("ZGAppearanceGradient", ConfigItem.configTypeBool, true)
+
+    @JvmStatic
+    fun zetraPalette(): Int {
+        ensureLoaded()
+        return zetraPalette.Int().coerceIn(0, 4)
+    }
+
+    @JvmStatic
+    fun zetraGradientEnabled(): Boolean {
+        ensureLoaded()
+        return zetraGradientEnabled.Bool()
+    }
+
     // ---- Аватары ----
 
     /** Закругление аватарок: 0 — квадрат, [AVATAR_CORNERS_MAX] — круг. */
