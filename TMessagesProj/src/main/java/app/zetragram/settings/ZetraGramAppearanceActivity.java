@@ -42,8 +42,6 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private int previewRow;
     private int paletteRow;
     private int themeRow;
-    private int densityRow;
-    private int structureRow;
     private int shapeRow;
     private int gradientRow;
     private int footerRow;
@@ -63,15 +61,6 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         return new String[]{"Органическая", "Матовая", "Минималистичная"}[AppearanceConfig.zetraTheme()];
     }
 
-    private String densityValue() {
-        int value = AppearanceConfig.zetraDensity.Int();
-        return value == 0 ? "Компактная" : value == 2 ? "Свободная" : "Сбалансированная";
-    }
-
-    private String structureValue() {
-        return AppearanceConfig.zetraStructure() == 1 ? "Карточная" : "Гибридная";
-    }
-
     private String shapeValue() {
         int value = AppearanceConfig.zetraShape.Int();
         return value == 0 ? "Минималистичная" : value == 2 ? "Мягкая" : "Смешанная";
@@ -85,8 +74,6 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         previewRow = addRow("preview");
         paletteRow = addRow("palette");
         themeRow = addRow("theme");
-        densityRow = addRow("density");
-        structureRow = addRow("structure");
         shapeRow = addRow("shape");
         gradientRow = addRow("gradient");
         footerRow = addRow();
@@ -128,16 +115,6 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 refreshSections();
                 refreshPreview();
             });
-        } else if (position == densityRow) {
-            choose("Плотность интерфейса", new String[]{"Компактная", "Сбалансированная", "Свободная"}, which -> {
-                AppearanceConfig.zetraDensity.setConfigInt(which);
-                refreshSections();
-            });
-        } else if (position == structureRow) {
-            choose("Структура элементов", new String[]{"Гибридная", "Карточная"}, which -> {
-                AppearanceConfig.zetraStructure.setConfigInt(which);
-                refreshSections();
-            });
         } else if (position == shapeRow) {
             choose("Форма элементов", new String[]{"Минималистичная", "Смешанная", "Мягкая"}, which -> {
                 AppearanceConfig.zetraShape.setConfigInt(which);
@@ -154,7 +131,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     private AlertDialog paletteDialog;
 
     private void showPalettePicker() {
-        final String[] names = {"Системная", "Лесная", "Бирюзовая", "Сливовая", "Океан"};
+        final String[] names = {"Лесная", "Зелёная", "Бирюзовая", "Фиолетовая", "Океанская"};
         final int[][] colors = {
                 {0xff2b8b53, 0xff83b58a, 0xffc4d6a5},
                 {0xff28744d, 0xff70a77a, 0xffb5c99a},
@@ -264,10 +241,6 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                     cell.setData("Палитра", "Сочетание акцентных оттенков", paletteValue());
                 } else if (position == themeRow) {
                     cell.setData("Тема", "Общий характер оформления", themeValue());
-                } else if (position == densityRow) {
-                    cell.setData("Плотность", "Расстояния и ритм интерфейса", densityValue());
-                } else if (position == structureRow) {
-                    cell.setData("Структура", "Разделители и группировка блоков", structureValue());
                 } else if (position == shapeRow) {
                     cell.setData("Форма элементов", "Радиусы карточек, кнопок и аватаров", shapeValue());
                 }
@@ -298,7 +271,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
         public int getItemViewType(int position) {
             if (position == headerRow) return TYPE_HEADER;
             if (position == previewRow) return TYPE_PREVIEW;
-            if (position == paletteRow || position == themeRow || position == densityRow || position == structureRow || position == shapeRow) {
+            if (position == paletteRow || position == themeRow || position == shapeRow) {
                 return TYPE_OPTION;
             }
             if (position == enabledRow || position == gradientRow) return TYPE_CHECK;

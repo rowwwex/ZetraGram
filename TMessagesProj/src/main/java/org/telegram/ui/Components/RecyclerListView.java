@@ -3570,21 +3570,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
      * умолчанию (20 dp) повторяет exteraGram, 0 даёт стоковые острые углы.
      */
     private int zetraDefaultSectionRadius() {
-        if (app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
-                || !app.exteraless.appearance.AppearanceConfig.zetraEnabled()) {
-            return app.exteraless.appearance.AppearanceConfig.sectionRadius();
-        }
-        switch (app.exteraless.appearance.AppearanceConfig.zetraShape.Int()) {
-            case 0: return 12;
-            case 2: return 26;
-            default: return 20;
-        }
+        return app.exteraless.appearance.AppearanceConfig.sectionRadius();
     }
 
     private int zetraDefaultSectionPadding() {
-        return app.exteraless.appearance.ZetraGramThemeColors.isLegacyAppearanceActive()
-                || !app.exteraless.appearance.AppearanceConfig.zetraEnabled()
-                ? 12 : app.exteraless.appearance.AppearanceConfig.zetraDensitySpacing();
+        return 12;
     }
 
     public void setSections() {
