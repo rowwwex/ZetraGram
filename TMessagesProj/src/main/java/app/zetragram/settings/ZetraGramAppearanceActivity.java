@@ -113,7 +113,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
             AppearanceConfig.zetraEnabled.setConfigBool(!AppearanceConfig.zetraEnabled());
             ZetraGramGradientDrawable.invalidateCurrent();
             org.telegram.messenger.NotificationCenter.getGlobalInstance()
-                    .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
+                    .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme, false, true, true);
             refreshSections();
             refreshPreview();
             if (listAdapter != null) listAdapter.notifyDataSetChanged();
@@ -124,7 +124,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                 AppearanceConfig.zetraTheme.setConfigInt(which);
                 ZetraGramGradientDrawable.invalidateCurrent();
                 org.telegram.messenger.NotificationCenter.getGlobalInstance()
-                        .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
+                        .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme, false, true, true);
                 refreshSections();
                 refreshPreview();
             });
@@ -186,7 +186,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
                     AppearanceConfig.zetraPalette.setConfigInt(index);
                     ZetraGramGradientDrawable.invalidateCurrent();
                     org.telegram.messenger.NotificationCenter.getGlobalInstance()
-                            .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme);
+                            .postNotificationName(org.telegram.messenger.NotificationCenter.didSetNewTheme, false, true, true);
                     refreshPreview();
                     if (listAdapter != null) listAdapter.notifyDataSetChanged();
                     paletteDialog.dismiss();
