@@ -60,7 +60,7 @@ object AppearanceConfig {
 
     /** Palette for the ZetraGram organic chat-list gradient: system, green, cyan, purple, blue. */
     @JvmField
-    val zetraPalette = addConfig("ZGAppearancePalette", ConfigItem.configTypeInt, 3)
+    val zetraPalette = addConfig("ZGAppearancePaletteV2", ConfigItem.configTypeInt, 3)
 
     /** Complete ZetraGram visual theme: 0 organic, 1 matte, 2 minimal. */
     @JvmField

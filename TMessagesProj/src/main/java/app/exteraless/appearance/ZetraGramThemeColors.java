@@ -30,15 +30,15 @@ public final class ZetraGramThemeColors {
     }
 
     private static int pageBackground(boolean dark, int palette, int style) {
-        if (style == 2) return dark ? 0xff101010 : 0xfff7f7f5;
-        if (style == 1) return tint(dark ? 0xff191c1a : 0xfff0f0ed, paletteColor(palette, 0), 0.025f);
-        return tint(dark ? 0xff101612 : 0xfff3f7f1, paletteColor(palette, 0), dark ? 0.10f : 0.055f);
+        if (style == 2) return dark ? 0xff15131a : 0xfff7f5fa;
+        if (style == 1) return tint(dark ? 0xff19171e : 0xfff1eef4, paletteColor(palette, 0), 0.025f);
+        return tint(dark ? 0xff15131a : 0xfff5f2f8, paletteColor(palette, 0), dark ? 0.10f : 0.055f);
     }
 
     private static int cardSurface(boolean dark, int palette, int style) {
         if (style == 2) return dark ? 0xff191919 : 0xffffffff;
-        if (style == 1) return tint(dark ? 0xff222522 : 0xfff8f8f5, paletteColor(palette, 1), 0.025f);
-        return tint(dark ? 0xff1a241d : 0xfffbfdf9, paletteColor(palette, 1), dark ? 0.11f : 0.065f);
+        if (style == 1) return tint(dark ? 0xff211e27 : 0xfffcfaff, paletteColor(palette, 1), 0.025f);
+        return tint(dark ? 0xff201c28 : 0xfffcfaff, paletteColor(palette, 1), dark ? 0.11f : 0.065f);
     }
 
     private static int selectedSurface(boolean dark, int palette, int style) {

@@ -53,7 +53,7 @@ public class ZetraGramAppearanceActivity extends BaseNekoSettingsActivity {
     }
 
     private String paletteValue() {
-        String[] labels = {"Системная", "Зелёная", "Бирюзовая", "Фиолетовая", "Синяя"};
+        String[] labels = {"Лесная", "Зелёная", "Бирюзовая", "Фиолетовая", "Океанская"};
         return labels[AppearanceConfig.zetraPalette()];
     }
 
